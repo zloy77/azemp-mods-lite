@@ -29,7 +29,7 @@ APP_NAME = "AzeMP Installer Lite"
 # ----------------------------------------------------------------------------
 # MOD SİYAHISI (GitHub-dakı mods.json)
 # ----------------------------------------------------------------------------
-MODS_URL = "https://raw.githubusercontent.com/azempadmin/azemp-mods-lite/main/mods.json"
+MODS_URL = "https://raw.githubusercontent.com/zloy77/azemp-mods-lite/main/mods.json"
 
 CONFIG_PATH = os.path.join(os.path.expanduser("~"), ".azemp_installer_lite.json")
 USER_AGENT = "AzeMP-Installer-Lite/2.0"
