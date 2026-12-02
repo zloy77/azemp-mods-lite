@@ -571,6 +571,7 @@ class App(ctk.CTk):
         self._build_ui()
         self._set_icon()
         self.after(50, self._poll)
+        self.after(2000, self._watch_installed)
 
         self._update_ac_ui(searching=not self.ac_dir)
         if not self.ac_dir:
@@ -746,13 +747,47 @@ class App(ctk.CTk):
             self.cat_tiles[key].set_text(cnt, title, sub, "Bax  →")
 
     # ---------- kartlar, axtarış, düzülüş ----------
+    def _paths_ok(self, mid):
+        """Quraşdırma zamanı qeyd olunan yollar diskdə hələ də varmı?"""
+        paths = self.cfg.get("paths", {}).get(mid)
+        if not paths:
+            return False
+        ac = self.ac_dir
+        return all(os.path.exists(os.path.join(ac, *p.split("/"))) for p in paths)
+
     def _state_for(self, mod):
-        inst = self.cfg["installed"].get(str(mod.get("id")))
+        mid = str(mod.get("id"))
+        inst = self.cfg["installed"].get(mid)
         if inst is None:
+            return "idle"
+        ac = getattr(self, "ac_dir", "")
+        if ac and is_ac_dir(ac) and not self._paths_ok(mid):
+            # fayllar əllə silinib (və ya köhnə qeyd) -> quraşdırılmamış say
+            self.cfg["installed"].pop(mid, None)
+            self.cfg.get("paths", {}).pop(mid, None)
+            save_config(self.cfg)
             return "idle"
         if inst == str(mod.get("version", "")):
             return "installed"
         return "update"
+
+    def _watch_installed(self):
+        """Hər 2 saniyədən bir diski yoxlayır; əllə silinən modlar avtomatik 'yüklə'yə qayıdır."""
+        try:
+            if not self.busy and self.cards:
+                changed = False
+                for c in self.cards:
+                    if c.state == "busy":
+                        continue
+                    st = self._state_for(c.mod)
+                    if st != c.state:
+                        c.set_state(st)
+                        changed = True
+                if changed:
+                    self._update_all_btn()
+        except Exception:
+            pass
+        self.after(2000, self._watch_installed)
 
     def build_cards(self):
         for c in self.cards:
@@ -998,6 +1033,7 @@ class App(ctk.CTk):
             dest = self._resolve_dest(mod, tmp_path, ac)
             os.makedirs(dest, exist_ok=True)
             self._extract(tmp_path, dest)
+            self.cfg.setdefault("paths", {})[str(mod["id"])] = self._zip_paths(tmp_path, dest, ac)
             self.cfg["installed"][str(mod["id"])] = str(mod.get("version", ""))
             save_config(self.cfg)
         except zipfile.BadZipFile:
@@ -1124,6 +1160,23 @@ class App(ctk.CTk):
                             f"{name} yüklənir...   {done / 1048576:.1f} / {total / 1048576:.1f} MB", MUTED)
                 else:
                     self.ui(self.set_status, f"{name} yüklənir...   {done / 1048576:.1f} MB", MUTED)
+
+    def _zip_paths(self, zip_path, dest, ac):
+        """ZIP-dən açılan əsas qovluq/faylların AC qovluğuna nisbətən yolları."""
+        base = os.path.relpath(os.path.realpath(dest), os.path.realpath(ac))
+        base_parts = [] if base == "." else [x for x in re.split(r"[\\/]", base) if x]
+        depth = 3 if not base_parts else 1
+        out = set()
+        with zipfile.ZipFile(zip_path) as zf:
+            for info in zf.infolist():
+                parts = [x for x in re.split(r"[\\/]", info.filename) if x]
+                if not parts or parts[0] == "__MACOSX":
+                    continue
+                if len(parts) >= depth:
+                    out.add("/".join(base_parts + parts[:depth]))
+                elif not info.is_dir():
+                    out.add("/".join(base_parts + parts))
+        return sorted(out)[:60]
 
     def _extract(self, zip_path, dest):
         dest_real = os.path.realpath(dest)
