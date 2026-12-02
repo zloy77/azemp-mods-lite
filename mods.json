@@ -6,189 +6,164 @@
       "url": "https://github.com/azempadmin/azemp-mods/releases/download/v1/DreamRealismWeatherControl.zip"
     },
     {
-      "name": "Audi RS6 C8",
+      "name": "Hyundai Accent 13",
       "type": "car",
-      "url": "https://github.com/azempadmin/azemp-mods/releases/download/v1/azemp_ngc_audi_rs6_c8.zip"
-    },
-    {
-      "name": "BMW F30 340i Stage 3",
-      "type": "car",
-      "url": "https://github.com/azempadmin/azemp-mods/releases/download/v1/azemp_ngc_f30_340i_stage3.zip"
+      "url": "https://github.com/zloy77/azemp-mods/releases/download/v2/azemp_accent_13.zip"
     },
     {
       "name": "BMW G30",
       "type": "car",
-      "url": "https://github.com/azempadmin/azemp-mods/releases/download/v1/azemp_bmwg30.zip"
-    },
-    {
-      "name": "BMW M3 F80 LCI",
-      "type": "car",
-      "url": "https://github.com/azempadmin/azemp-mods/releases/download/v1/azemp_ngc_bmw_m3_f80_lci.zip"
-    },
-    {
-      "name": "BMW M4 F82",
-      "type": "car",
-      "url": "https://github.com/azempadmin/azemp-mods/releases/download/v1/azemp_ngc_m4_f82.zip"
+      "url": "https://github.com/zloy77/azemp-mods/releases/download/v2/azemp_bmw_g30.zip"
     },
     {
       "name": "BMW M5 E39",
       "type": "car",
-      "url": "https://github.com/azempadmin/azemp-mods/releases/download/v1/azemp_ngc_bmw_m5_e39.zip"
+      "url": "https://github.com/zloy77/azemp-mods/releases/download/v2/azemp_bmw_m5_e39.zip"
     },
     {
-      "name": "BMW M5 E60",
+      "name": "BMW M5 F10 LCI",
       "type": "car",
-      "url": "https://github.com/azempadmin/azemp-mods/releases/download/v1/azemp_ngc_m5_e60.zip"
-    },
-    {
-      "name": "BMW M5 F10",
-      "type": "car",
-      "url": "https://github.com/azempadmin/azemp-mods/releases/download/v1/azemp_ngc_bmw_m5_f10.zip"
-    },
-    {
-      "name": "BMW M5 F90",
-      "type": "car",
-      "url": "https://github.com/azempadmin/azemp-mods/releases/download/v1/azemp_ngc_m5_f90.zip"
+      "url": "https://github.com/zloy77/azemp-mods/releases/download/v2/azemp_bmw_m5_f10_lci_sr.zip"
     },
     {
       "name": "BMW X5 F95",
       "type": "car",
-      "url": "https://github.com/azempadmin/azemp-mods/releases/download/v1/azemp_ngc_bmw_x5_f95.zip"
+      "url": "https://github.com/zloy77/azemp-mods/releases/download/v2/azemp_bmw_x5_f95.zip"
     },
     {
-      "name": "BMW X7",
+      "name": "Mercedes C200",
       "type": "car",
-      "url": "https://github.com/azempadmin/azemp-mods/releases/download/v1/azemp_ngc_bmw_x7.zip"
-    },
-    {
-      "name": "F.F Truck",
-      "type": "car",
-      "url": "https://github.com/azempadmin/azemp-mods/releases/download/v1/azemp_ngc_f.f_truck.zip"
-    },
-    {
-      "name": "Hyundai Accent 2013",
-      "type": "car",
-      "url": "https://github.com/azempadmin/azemp-mods/releases/download/v1/azemp_ngc_accent_13.zip"
-    },
-    {
-      "name": "Hyundai Elantra",
-      "type": "car",
-      "url": "https://github.com/azempadmin/azemp-mods/releases/download/v1/azemp_ngc_hyundai_elantra.zip"
-    },
-    {
-      "name": "Hyundai Elantra Sport",
-      "type": "car",
-      "url": "https://github.com/azempadmin/azemp-mods/releases/download/v1/azemp_ngc_elantra_sport.zip"
-    },
-    {
-      "name": "Hyundai Sonata 2.0",
-      "type": "car",
-      "url": "https://github.com/azempadmin/azemp-mods/releases/download/v1/azemp_ngc_sonata2.0.zip"
-    },
-    {
-      "name": "Hyundai Sonata 2017",
-      "type": "car",
-      "url": "https://github.com/azempadmin/azemp-mods/releases/download/v1/azemp_ngc_sonata_2017.zip"
-    },
-    {
-      "name": "KIA Optima 2012",
-      "type": "car",
-      "url": "https://github.com/azempadmin/azemp-mods/releases/download/v1/azemp_ngc_kia_optima_12.zip"
-    },
-    {
-      "name": "Mercedes-Benz C200",
-      "type": "car",
-      "url": "https://github.com/azempadmin/azemp-mods/releases/download/v1/azemp_ngc_c200.zip"
-    },
-    {
-      "name": "Mercedes-Benz CLS W218",
-      "type": "car",
-      "url": "https://github.com/azempadmin/azemp-mods/releases/download/v1/azemp_ngc_cls_w218.zip"
-    },
-    {
-      "name": "Mercedes-Benz E320 ZL77",
-      "type": "car",
-      "url": "https://github.com/azempadmin/azemp-mods/releases/download/v1/azemp_ngc_e320_zl77.zip"
-    },
-    {
-      "name": "Mercedes-Benz E63 AMG W211",
-      "type": "car",
-      "url": "https://github.com/azempadmin/azemp-mods/releases/download/v1/azemp_ngc_mercedes_e63w211_amg.zip"
-    },
-    {
-      "name": "Mercedes-Benz G63 W464",
-      "type": "car",
-      "url": "https://github.com/azempadmin/azemp-mods/releases/download/v1/azemp_ngc_mercedes_g63_w464.zip"
-    },
-    {
-      "name": "Porsche Cayenne",
-      "type": "car",
-      "url": "https://github.com/azempadmin/azemp-mods/releases/download/v1/azemp_ngc_porsche_cayenne.zip"
-    },
-    {
-      "name": "Range Rover 2025",
-      "type": "car",
-      "url": "https://github.com/azempadmin/azemp-mods/releases/download/v1/azemp_ngc_rangerover_25.zip"
+      "url": "https://github.com/zloy77/azemp-mods/releases/download/v2/azemp_c200.zip"
     },
     {
       "name": "Toyota Camry 2.5 Hybrid",
       "type": "car",
-      "url": "https://github.com/azempadmin/azemp-mods/releases/download/v1/azemp_ngc_camry_2.5_hybrid.zip"
+      "url": "https://github.com/zloy77/azemp-mods/releases/download/v2/azemp_camry_2.5_hybrid.zip"
     },
     {
       "name": "Toyota Camry 2025",
       "type": "car",
-      "url": "https://github.com/azempadmin/azemp-mods/releases/download/v1/azemp_ngc_camry_2025.zip"
+      "url": "https://github.com/zloy77/azemp-mods/releases/download/v2/azemp_camry_2025.zip"
     },
     {
-      "name": "Toyota Corolla 2023",
+      "name": "Mercedes CLS63",
       "type": "car",
-      "url": "https://github.com/azempadmin/azemp-mods/releases/download/v1/azemp_ngc_corolla_23.zip"
+      "url": "https://github.com/zloy77/azemp-mods/releases/download/v2/azemp_cls63.zip"
+    },
+    {
+      "name": "Toyota Corolla 23",
+      "type": "car",
+      "url": "https://github.com/zloy77/azemp-mods/releases/download/v2/azemp_corolla_23.zip"
+    },
+    {
+      "name": "Mercedes E320 ZL77",
+      "type": "car",
+      "url": "https://github.com/zloy77/azemp-mods/releases/download/v2/azemp_e320_zl77.zip"
+    },
+    {
+      "name": "Hyundai Elantra Sport",
+      "type": "car",
+      "url": "https://github.com/zloy77/azemp-mods/releases/download/v2/azemp_elantra_sport.zip"
+    },
+    {
+      "name": "BMW F30 340",
+      "type": "car",
+      "url": "https://github.com/zloy77/azemp-mods/releases/download/v2/azemp_f30_340.zip"
+    },
+    {
+      "name": "Mercedes-AMG GT63S",
+      "type": "car",
+      "url": "https://github.com/zloy77/azemp-mods/releases/download/v2/azemp_gt63s.zip"
+    },
+    {
+      "name": "Hyundai Elantra",
+      "type": "car",
+      "url": "https://github.com/zloy77/azemp-mods/releases/download/v2/azemp_hyundai_elantra.zip"
+    },
+    {
+      "name": "Kia Optima 12",
+      "type": "car",
+      "url": "https://github.com/zloy77/azemp-mods/releases/download/v2/azemp_kia_optima_12.zip"
+    },
+    {
+      "name": "BMW M3 F80",
+      "type": "car",
+      "url": "https://github.com/zloy77/azemp-mods/releases/download/v2/azemp_m3_f80.zip"
+    },
+    {
+      "name": "BMW M5 E60",
+      "type": "car",
+      "url": "https://github.com/zloy77/azemp-mods/releases/download/v2/azemp_m5e60.zip"
+    },
+    {
+      "name": "BMW M5 F90",
+      "type": "car",
+      "url": "https://github.com/zloy77/azemp-mods/releases/download/v2/azemp_m5_f90.zip"
+    },
+    {
+      "name": "Mercedes-Benz C200",
+      "type": "car",
+      "url": "https://github.com/zloy77/azemp-mods/releases/download/v2/azemp_mercedes_benz_c200.zip"
+    },
+    {
+      "name": "Mercedes E63 W211 AMG",
+      "type": "car",
+      "url": "https://github.com/zloy77/azemp-mods/releases/download/v2/azemp_mercedes_e63w211_amg.zip"
+    },
+    {
+      "name": "Mercedes G63 W464",
+      "type": "car",
+      "url": "https://github.com/zloy77/azemp-mods/releases/download/v2/azemp_mercedes_g63_w464.zip"
     },
     {
       "name": "Toyota Prius",
       "type": "car",
-      "url": "https://github.com/azempadmin/azemp-mods/releases/download/v1/azemp_ngc_prius.zip"
+      "url": "https://github.com/zloy77/azemp-mods/releases/download/v2/azemp_prius.zip"
     },
     {
-      "name": "Traffic Audi A4",
+      "name": "Range Rover 25",
       "type": "car",
-      "url": "https://github.com/azempadmin/azemp-mods/releases/download/v1/azemp_ngc_traffic_audi_a4.zip"
+      "url": "https://github.com/zloy77/azemp-mods/releases/download/v2/azemp_rangerover_25.zip"
     },
     {
-      "name": "Traffic Dodge Taxi",
+      "name": "Hyundai Sonata 2.0",
       "type": "car",
-      "url": "https://github.com/azempadmin/azemp-mods/releases/download/v1/azemp_ngc_traffic_dodge_taxi.zip"
+      "url": "https://github.com/zloy77/azemp-mods/releases/download/v2/azemp_sonata2.0.zip"
     },
     {
-      "name": "Traffic Isuzu NPR USA",
+      "name": "Hyundai Sonata 2017",
       "type": "car",
-      "url": "https://github.com/azempadmin/azemp-mods/releases/download/v1/azemp_ngc_traffic_isuzu_nprusa.zip"
-    },
-    {
-      "name": "Traffic Nissan Leaf",
-      "type": "car",
-      "url": "https://github.com/azempadmin/azemp-mods/releases/download/v1/azemp_ngc_traffic_nissan_leaf.zip"
-    },
-    {
-      "name": "Traffic Toyota Camry",
-      "type": "car",
-      "url": "https://github.com/azempadmin/azemp-mods/releases/download/v1/azemp_ngc_traffic_toyota_camry.zip"
-    },
-    {
-      "name": "Traffic Toyota Prius",
-      "type": "car",
-      "url": "https://github.com/azempadmin/azemp-mods/releases/download/v1/azemp_ngc_traffic_toyota_prius.zip"
-    },
-    {
-      "name": "Traffic Toyota RAV4",
-      "type": "car",
-      "url": "https://github.com/azempadmin/azemp-mods/releases/download/v1/azemp_ngc_traffic_toyota_rav4.zip"
+      "url": "https://github.com/zloy77/azemp-mods/releases/download/v2/azemp_sonata_2017.zip"
     },
     {
       "name": "Xezer LX",
       "type": "car",
-      "url": "https://github.com/azempadmin/azemp-mods/releases/download/v1/azemp_ngc_xezer_lx.zip"
+      "url": "https://github.com/zloy77/azemp-mods/releases/download/v2/azemp_xezer_lx.zip"
+    },
+    {
+      "name": "Audi RS6 C8",
+      "type": "car",
+      "url": "https://github.com/zloy77/azemp-mods/releases/download/v2/chiv_audi_rs6_c8.zip"
+    },
+    {
+      "name": "Porsche Cayenne Turbo",
+      "type": "car",
+      "url": "https://github.com/zloy77/azemp-mods/releases/download/v2/gk_porsche_cayenne_turbo.zip"
+    },
+    {
+      "name": "BMW M4 CS",
+      "type": "car",
+      "url": "https://github.com/zloy77/azemp-mods/releases/download/v2/lamorte_m4_cs.zip"
+    },
+    {
+      "name": "BMW X7 2020",
+      "type": "car",
+      "url": "https://github.com/zloy77/azemp-mods/releases/download/v2/melkat_bmw_x7_2020.zip"
+    },
+    {
+      "name": "F.F Truck",
+      "type": "car",
+      "url": "https://github.com/zloy77/azemp-mods/releases/download/v2/traffic_f_f_truck.zip"
     },
     {
       "name": "AC Georgia V6.25",
