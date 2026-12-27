@@ -24,56 +24,83 @@ h1{font-size:30px;margin-bottom:16px}.dim{color:#b3a4c4;font-size:13px}.ok{color
 @keyframes in{from{opacity:0;transform:translateX(-90px) skewX(-18deg)}}@keyframes pulse{50%{filter:drop-shadow(0 0 34px #ee00eecc)}}
 .corner{position:fixed;z-index:8;opacity:.55}.corner:hover{opacity:1}
 #msg{position:fixed;left:232px;bottom:20px;z-index:7}#bar{position:fixed;left:0;bottom:0;height:4px;background:#ee00e6;transition:width .3s;z-index:7}
+main.in{animation:page .35s cubic-bezier(.2,.8,.2,1)}@keyframes page{from{opacity:0;transform:translateY(22px)}}
+button{transition:transform .12s,opacity .2s}button:active:not(:disabled){transform:scale(.95)}
+.card,.opt{transition:transform .25s,box-shadow .25s;cursor:pointer}.card:hover,.opt:hover{transform:translateY(-5px);box-shadow:0 12px 34px #ee00e655}
+.go{box-shadow:0 0 34px #ee00e688}
+body:before{content:"";position:fixed;inset:0;background:url(data:image/jpeg;base64,__BG__) center/cover;opacity:.18;z-index:-1}
+#intro{background:linear-gradient(#0a061166,#0a0611ee),url(data:image/jpeg;base64,__BG__) center/cover}
+.az{mix-blend-mode:screen}.made{position:absolute;bottom:34px;display:flex;gap:10px;align-items:center;font-size:12px;opacity:.75}
+#flags{position:fixed;right:58px;top:19px;z-index:8;display:flex;gap:6px}#flags i{display:none;width:22px;height:14px;border-radius:2px;cursor:pointer}#flags i.on,#flags.open i{display:block}
+.fa{background:linear-gradient(#00b5e2 33%,#ef3340 33% 66%,#509e2f 66%)}.ru{background:linear-gradient(#fff 33%,#0039a6 33% 66%,#d52b1e 66%)}
+.en{background:linear-gradient(#c8102e,#c8102e) center/100% 3px no-repeat,linear-gradient(#c8102e,#c8102e) center/4px 100% no-repeat,linear-gradient(#fff,#fff) center/100% 6px no-repeat,linear-gradient(#fff,#fff) center/8px 100% no-repeat,#012169}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:18px}.row>.glass{padding:11px 18px}
+#modal{position:fixed;inset:0;background:#000a;z-index:5;display:flex;align-items:center;justify-content:center}#modal>div{width:min(720px,80vw);padding:16px;background:#160c22}
+.opt svg{width:66px;height:66px;fill:none;stroke:#ee00e6;stroke-width:5}
 </style>
-<aside class="glass"><img src="data:image/png;base64,__LOGO__" alt="GO"><nav style="display:contents"></nav><span id="user"></span></aside>
-<main></main>
+<aside class="glass"><img src="data:image/png;base64,__LOGO__" alt="GO"><nav style="display:contents"></nav><span id="user"></span><img class="az" src="data:image/png;base64,__AZEMP__" alt="AzeMP" style="width:96px;margin:14px 0 0 12px"></aside>
+<main></main><div id="modal" class="hide"></div>
+<div id="flags"><i class="fa" data-lang="az"></i><i class="en" data-lang="en"></i><i class="ru" data-lang="ru"></i></div>
 <button class="corner" style="right:18px;top:16px" onclick="api().close()" aria-label="Bağla">✕</button>
-<button class="corner glass" style="right:18px;bottom:12px;padding:8px 14px" onclick="api().choose()" title="Oyun qovluğu">AC</button>
 <div id="msg"></div><div id="bar"></div>
-<section id="intro" class="full"><img class="big" src="data:image/png;base64,__LOGO__" alt="GO"><button class="go" id="enter" disabled>Daxil ol</button></section>
-<section id="lock" class="full hide"><h1>Giriş icazən yoxdur</h1><p class="dim" id="sid"></p><button class="go" onclick="navigator.clipboard.writeText(S.sid)">ID-ni kopyala</button></section>
-<section id="load" class="full hide"><img class="big" src="data:image/png;base64,__LOGO__" alt=""><p class="dim">Oyuna keçilir</p></section>
+<section id="intro" class="full"><img class="big" src="data:image/png;base64,__LOGO__" alt="GO"><button class="go" id="enter" disabled>Daxil ol</button><span class="made">made by AzeMP Team <img class="az" src="data:image/png;base64,__AZEMP__" alt="" style="width:80px"></span></section>
+<section id="lock" class="full hide"><h1></h1><p class="dim" id="sid"></p><button class="go" onclick="navigator.clipboard.writeText(S.sid)">ID</button></section>
+<section id="load" class="full hide"><img class="big" src="data:image/png;base64,__LOGO__" alt=""><p class="dim"></p></section>
 <script>
-let S,tab=0,sel=0,car=null,last='',entered=false,done={};
+let S,at={tab:0,sub:0,kind:'cars'},hist=[],sel=0,car=null,open=null,last='',entered=false,done={},found='';
 const $=q=>document.querySelector(q),api=()=>pywebview.api,pics={};
-const TABS=['Serverlər','Maşınlar','Xəritələr','Qrafika','Sükan'];
+const D={'Serverlər':['Servers','Серверы'],'Modlar':['Mods','Моды'],'Ayarlar':['Settings','Настройки'],'Xəbərlər':['News','Новости'],'Maşınlar':['Cars','Машины'],'Xəritələr':['Maps','Карты'],'Qrafika':['Graphics','Графика'],'Sükan':['Wheel','Руль'],'Yüklə':['Download','Скачать'],'Hamısını yüklə':['Download all','Скачать всё'],'Dayandır':['Pause','Пауза'],'Davam et':['Resume','Продолжить'],'Geri':['Back','Назад'],'Bağla':['Close','Закрыть'],'Daxil ol':['Enter','Войти'],'Aşağı':['Low','Низкие'],'Orta':['Medium','Средние'],'Yüksək':['High','Высокие'],'Hazırdır':['Installed','Установлено'],'çatışmır':['missing','не хватает'],'Bütün modlar hazırdır':['All mods installed','Все моды установлены'],'Sükanımı tap':['Find my wheel','Найти мой руль'],'Sükanda düyməni bas':['Press a wheel button','Нажмите кнопку на руле'],'Oyun qovluğu':['Game folder','Папка игры'],'Bağlıdır':['Offline','Не в сети'],'Oyuna keçilir':['Starting game','Запуск игры'],'Giriş icazən yoxdur':['No access','Нет доступа'],'Oyun tapılmadı':['Game not found','Игра не найдена'],'Quraşdırılır':['Installing','Установка'],'Bağlantı gözlənilir':['Waiting for connection','Ожидание сети'],'Oyunu bağla':['Close the game','Закройте игру'],'CSP quraşdırılmayıb':['CSP not installed','CSP не установлен'],'Əvvəlcə oyunu bir dəfə aç':['Run the game once first','Сначала запустите игру'],'Qoşulmaq alınmadı':['Connection failed','Не удалось подключиться'],'Bu maşında boş yer yoxdur':['No free slot for this car','Нет свободных мест'],'Ayar yazılmadı':['Settings not saved','Настройки не сохранены']};
+const T=t=>S&&S.lang!='az'&&D[t]?D[t][S.lang=='en'?0:1]:t;
 const nice=n=>n.replace(/^azemp_/,'').replace(/_/g,' ');
 const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const img=(k,n)=>`<img data-k="${k}" data-n="${esc(n)}" alt="" class="hide">`;
-function loadPics(){document.querySelectorAll('img[data-k]').forEach(async e=>{
- const key=e.dataset.k+'/'+e.dataset.n;
- const src=await(pics[key]??=api().preview(e.dataset.k,e.dataset.n));
- if(src){e.src=src;e.classList.remove('hide')}else delete pics[key]})}
-function card(m){const on=m.id==car;return `<div class="card glass ${on?'on':''}" data-car="${m.kind=='cars'?esc(m.id):''}"><div class="pic">${img(m.kind,m.id)}</div><p>${esc(nice(m.id))}${m.have?'<span class="ok">●</span>':`<button class="pill" data-get="${esc(m.id)}" ${S.busy?'disabled':''}>Yüklə</button>`}</p></div>`}
-function list(kind){const l=S.mods.filter(m=>m.kind==kind&&!m.id.startsWith('traffic')),miss=S.mods.filter(m=>m.kind==kind&&!m.have);
- return `<h1>${TABS[tab]} ${miss.length?`<button class="pill" data-get="${kind}:all" ${S.busy?'disabled':''}>Hamısını yüklə</button>`:''}</h1><div class="grid">${l.map(card).join('')}</div>`}
-function presets(type,names){return `<h1>${TABS[tab]}</h1><div class="grid">${names.map(([id,label])=>`<button class="opt glass ${done[type]==id?'on':''}" data-preset="${type}:${id}">${label}${done[type]==id?'<span class="dim">Seçildi</span>':''}</button>`).join('')}</div>`}
-function servers(){const s=S.servers[sel];if(!s)return'';
- if(!s.cars.includes(car))car=null;
- return `<div class="hero">${img('tracks',s.track)}<div><h1>${esc(s.name)}</h1><span class="dim">${s.online?`<span class="ok">●</span> ${s.players} / ${s.max}`:'Bağlıdır'}</span></div>
- <button class="go" data-go="${s.miss?'get':'join'}" ${(s.miss?S.busy:!car||!s.online)?'disabled':''}>${s.miss?'Yüklə':'GO'}</button></div>
- <div class="chips">${S.servers.map((x,i)=>`<button class="glass ${i==sel?'on':''}" data-server="${i}">${esc(x.name)}<br><span class="dim">${x.online?x.players+' / '+x.max:'Bağlıdır'}</span></button>`).join('')}</div>
- <div class="grid">${s.cars.map(id=>card({id,kind:'cars',have:true})).join('')}</div>`}
-function view(){
- $('nav').innerHTML=TABS.map((t,i)=>`<button class="${i==tab?'on':''}" data-tab="${i}">${t}</button>`).join('');
- $('main').innerHTML=[servers,()=>list('cars'),()=>list('tracks'),
-  ()=>presets('video',[['low','Aşağı'],['medium','Orta'],['high','Yüksək']]),
-  ()=>presets('wheel',[['g29','Logitech G29'],['moza','MOZA']])][tab]();
- loadPics()}
-document.addEventListener('click',async e=>{const t=e.target.closest('[data-tab],[data-server],[data-get],[data-preset],[data-go],[data-car]');if(!t)return;const d=t.dataset;
- if(d.tab){tab=+d.tab}else if(d.server){sel=+d.server;car=null}
- else if(d.get){const k=d.get.split(':')[0];api().get(d.get.endsWith(':all')?S.mods.filter(m=>m.kind==k).map(m=>m.id):[d.get])}
- else if(d.go){d.go=='get'?api().get(S.mods.map(m=>m.id)):api().join(sel,car)}
+function loadPics(){document.querySelectorAll('img[data-k]').forEach(async e=>{const key=e.dataset.k+'/'+e.dataset.n;const src=await(pics[key]??=api().preview(e.dataset.k,e.dataset.n));if(src){e.src=src;e.classList.remove('hide')}else delete pics[key]})}
+const btn=(label,attr,cls='pill')=>`<button class="${cls}" ${attr}>${T(label)}</button>`;
+const miss=()=>S.mods.filter(m=>!m.have);
+const getBtn=id=>btn('Yüklə',`data-get="${esc(id)}" ${S.busy?'disabled':''}`);
+function card(m,pick){return `<div class="card glass ${pick&&m.id==car?'on':''}" data-${pick?'car':'open'}="${esc(m.id)}"><div class="pic">${img(m.kind,m.id)}</div><p>${esc(nice(m.id))}${m.have?'<span class="ok">●</span>':getBtn(m.id)}</p></div>`}
+function banner(){const n=miss().length,b=S.busy?btn('Dayandır','data-pause="1"'):S.paused.length?btn('Davam et','data-resume="1"'):n?btn('Hamısını yüklə','data-get="*"'):'';return `<div class="row">${n?`<span class="glass">${n} ${T('çatışmır')}</span>`:`<span class="glass ok">✓ ${T('Bütün modlar hazırdır')}</span>`}${b}</div>`}
+const chips=(items,key)=>`<div class="row">${items.map(([v,l])=>btn(l,`data-go="${key}:${v}"`,'glass '+(at[key]==v?'on':''))).join('')}</div>`;
+const W='<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="27"/><circle cx="32" cy="32" r="7"/><path d="M6 30h19M39 30h19M32 39v20"/></svg>';
+function presets(type,list,icon=''){return `<div class="grid">${list.map(([id,l])=>`<button class="opt glass ${done[type]==id||(type=='wheel'&&found==id)?'on':''}" data-preset="${type}:${id}">${icon}${T(l)}${done[type]==id?'<span class="ok">✓</span>':''}</button>`).join('')}</div>`}
+const LV=[['low','Aşağı'],['medium','Orta'],['high','Yüksək']];
+function servers(){const s=S.servers[sel];if(!s)return'';if(!s.cars.includes(car))car=null;
+ return `${miss().length?banner():''}<div class="hero">${img('tracks',s.track)}<div><h1>${esc(s.name)}</h1><span class="dim">${s.online?`<span class="ok">●</span> ${s.players} / ${s.max}`:T('Bağlıdır')}</span></div>${s.miss?btn('Yüklə',`data-get="*" ${S.busy?'disabled':''}`,'go'):`<button class="go" data-join="1" ${!car||!s.online?'disabled':''}>GO</button>`}</div>
+ <div class="row">${S.servers.map((x,i)=>`<button class="glass ${i==sel?'on':''}" data-server="${i}">${esc(x.name)}</button>`).join('')}</div><div class="grid">${s.cars.map(id=>card({id,kind:'cars',have:true},1)).join('')}</div>`}
+const mods=()=>`${banner()}${chips([['cars','Maşınlar'],['tracks','Xəritələr']],'kind')}<div class="grid">${S.mods.filter(m=>m.kind==at.kind).map(m=>card(m)).join('')}</div>`;
+const settings=()=>chips([[0,'Qrafika'],[1,'CSP'],[2,'Sükan']],'sub')+[()=>presets('video',LV),()=>presets('csp',LV),
+ ()=>`<div class="row">${btn('Sükanımı tap','data-find="1"','go')}<span class="dim">${esc(found)}</span></div>`+presets('wheel',[['logitech','Logitech G29 / G923'],['moza','MOZA'],['fanatec','Fanatec'],['thrustmaster','Thrustmaster T818']],W)][at.sub]()+`<div class="row" style="margin-top:22px">${btn('Oyun qovluğu','data-folder="1"','glass')}</div>`;
+const news=()=>`<div class="hero" style="background:url(data:image/jpeg;base64,__BG__) center/cover;height:52vh"><div><h1>AzeMP</h1></div><button class="go" data-insta="1">Instagram</button></div>`;
+const TABS=['Serverlər','Modlar','Ayarlar','Xəbərlər'];
+function view(anim){
+ $('nav').innerHTML=TABS.map((t,i)=>btn(t,`data-go="tab:${i}"`,i==at.tab?'on':'')).join('');
+ const m=$('main');m.innerHTML=(hist.length?`<div class="row">${btn('Geri','data-back="1"','glass')}</div>`:'')+[servers,mods,settings,news][at.tab]();
+ if(anim){m.classList.remove('in');void m.offsetWidth;m.classList.add('in');m.scrollTop=0}
+ const x=S.mods.find(q=>q.id==open);$('#modal').classList.toggle('hide',!x);
+ $('#modal').innerHTML=x?`<div class="glass"><div class="pic">${img(x.kind,x.id)}</div><div class="row" style="margin:14px 0 0"><b style="text-transform:capitalize;margin-right:auto">${esc(nice(x.id))}</b>${x.have?`<span class="ok">✓ ${T('Hazırdır')}</span>`:getBtn(x.id)}${btn('Bağla','data-shut="1"','glass')}</div></div>`:'';
+ $('#enter').textContent=T('Daxil ol');$('#load p').textContent=T('Oyuna keçilir');$('#lock h1').textContent=T('Giriş icazən yoxdur');
+ document.querySelectorAll('#flags i').forEach(f=>f.classList.toggle('on',f.dataset.lang==S.lang));loadPics()}
+function findWheel(){$('#msg').textContent=T('Sükanda düyməni bas');let n=0;const t=setInterval(()=>{const g=[...navigator.getGamepads()].find(Boolean);if(!g&&++n<80)return;clearInterval(t);if(!g)return;const id=g.id.toLowerCase();
+ found=Object.entries({logitech:'046d',moza:'346e',fanatec:'0eb7',thrustmaster:'044f'}).find(([k,v])=>id.includes(v)||id.includes(k))?.[0]||g.id;view()},100)}
+document.addEventListener('click',async e=>{const t=e.target.closest('[data-lang],[data-go],[data-back],[data-server],[data-get],[data-pause],[data-resume],[data-preset],[data-join],[data-car],[data-open],[data-shut],[data-find],[data-folder],[data-insta]');
+ if(!t){$('#flags').classList.remove('open');return}const d=t.dataset;let anim=false;
+ if(d.lang){if($('#flags').classList.toggle('open'))return;S.lang=d.lang;await api().lang(d.lang)}
+ else if(d.go){const[k,v]=d.go.split(':'),val=k=='kind'?v:+v;if(at[k]==val)return;hist.push({...at});at[k]=val;anim=true}
+ else if(d.back){at=hist.pop();anim=true}
+ else if(d.get)api().get(d.get=='*'?miss().map(m=>m.id):[d.get]);
+ else if(d.pause)api().pause();else if(d.resume)api().get(S.paused);
+ else if(d.server)sel=+d.server;else if(d.join)api().join(sel,car);else if(d.car)car=d.car;
+ else if(d.open)open=d.open;else if(d.shut)open=null;
  else if(d.preset){const[a,b]=d.preset.split(':');if(await api().preset(a,b))done[a]=b}
- else if(d.car&&tab==0){car=d.car}else return;
- view()});
+ else if(d.find)return findWheel();else if(d.folder)api().choose();else if(d.insta)api().instagram();
+ view(anim)});
 async function tick(){S=await api().state();
  $('#user').textContent=S.user;$('#enter').disabled=!S.servers.length;
- $('#lock').classList.toggle('hide',!(entered&&!S.allowed));$('#sid').textContent=S.sid||'Steam-i aç';
+ $('#lock').classList.toggle('hide',!(entered&&!S.allowed));$('#sid').textContent=S.sid;
  $('#load').classList.toggle('hide',!S.launching);$('#bar').style.width=S.busy?S.pct+'%':0;
- $('#msg').textContent=!S.ac?'Oyun tapılmadı: AC düyməsinə bas':S.busy?`${S.text}  ${S.pct}%`:S.text;
- const k=JSON.stringify([S.servers,S.mods,S.busy,S.ac]);if(k!=last){last=k;view()}}
-$('#enter').onclick=()=>{entered=true;$('#intro').classList.add('hide')};
-addEventListener('keydown',e=>{if(e.key=='F11'){e.preventDefault();api().fullscreen()}});
+ $('#msg').textContent=!S.ac?T('Oyun tapılmadı'):S.busy?`${T(S.text)}  ${S.pct}%`:T(S.text);
+ const k=JSON.stringify([S.servers,S.mods,S.busy,S.ac,S.paused,S.lang]);if(k!=last){last=k;view()}}
+$('#enter').onclick=()=>{entered=true;$('#intro').classList.add('hide');view(true)};
+addEventListener('keydown',e=>{if(e.key=='F11'){e.preventDefault();api().fullscreen()}if(e.key=='Escape'&&S){open=null;view()}});
 addEventListener('pywebviewready',async function loop(){try{await tick()}catch(e){console.error(e)}setTimeout(loop,900)});
 </script>

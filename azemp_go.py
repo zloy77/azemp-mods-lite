@@ -1,6 +1,6 @@
 """AzeMP GO - AzeMP serverləri üçün launcher."""
 import http.client, json, os, shutil, ssl, subprocess, sys, tempfile, threading, time
-import base64, configparser, ctypes, glob, hashlib, urllib.error, urllib.request, webbrowser, zipfile
+import base64, configparser, ctypes, glob, hashlib, io, re, urllib.error, urllib.request, webbrowser, zipfile
 
 import webview
 
@@ -117,17 +117,77 @@ def write_race_ini(sections):
         ini.write(f, space_around_delimiters=False)
 
 
-# (bölmə, açar): aşağı, orta, yüksək
-VIDEO = {("VIDEO", "AASAMPLES"): (1, 2, 4), ("VIDEO", "ANISOTROPIC"): (4, 8, 16),
-         ("VIDEO", "SHADOW_MAP_SIZE"): (1024, 2048, 4096), ("ASSETTOCORSA", "WORLD_DETAIL"): (1, 3, 5),
-         ("EFFECTS", "SMOKE"): (1, 3, 5), ("EFFECTS", "MOTION_BLUR"): (0, 0, 4),
-         ("POST_PROCESS", "QUALITY"): (1, 3, 5), ("MIRROR", "SIZE"): (256, 512, 1024),
-         ("CUBEMAP", "SIZE"): (256, 1024, 2048)}
-# başlanğıc dəyərləri; düymə təyinatlarına toxunulmur
-WHEEL = {("STEER", "LOCK"): (900, 900), ("STEER", "FF_GAIN"): (1.0, 0.7), ("STEER", "FILTER_FF"): (0, 0),
-         ("FF_TWEAKS", "MIN_FF"): (0.1, 0), ("FF_ENHANCEMENT", "CURBS"): (0.1, 0.1),
-         ("FF_ENHANCEMENT", "ROAD"): (0.1, 0.1), ("FF_ENHANCEMENT", "SLIPS"): (0, 0),
-         ("FF_ENHANCEMENT", "ABS"): (0.1, 0.1)}
+# Logitech, MOZA, Fanatec, T818; düymə təyinatlarına toxunulmur
+WHEELS = ("logitech", "moza", "fanatec", "thrustmaster")
+WHEEL = {("STEER", "LOCK"): (900,) * 4, ("STEER", "FF_GAIN"): (1.0, 0.75, 0.6, 0.5), ("STEER", "FILTER_FF"): (0,) * 4,
+         ("FF_TWEAKS", "MIN_FF"): (0.12, 0, 0, 0), ("FF_ENHANCEMENT", "CURBS"): (0.3, 0.15, 0, 1.1),
+         ("FF_ENHANCEMENT", "ROAD"): (0.23, 0.15, 0, 0.8), ("FF_ENHANCEMENT", "SLIPS"): (0, 0.1, 0, 0.2),
+         ("FF_ENHANCEMENT", "ABS"): (0.25, 0, 0, 0.4)}
+KEEP = {"WIDTH", "HEIGHT", "REFRESH", "INDEX", "FULLSCREEN", "VALUE", "FILTER"}
+
+
+class Stopped(Exception):
+    pass
+
+
+def read_ini(path=None, text=None):
+    ini = configparser.ConfigParser(interpolation=None, strict=False, inline_comment_prefixes=(";",))
+    ini.optionxform = str
+    if text is None:
+        ini.read(path, encoding="utf-8-sig")
+    else:
+        ini.read_string(text)
+    return ini
+
+
+def save_ini(path, ini):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    if os.path.isfile(path) and not os.path.isfile(path + ".azemp_backup"):
+        shutil.copy(path, path + ".azemp_backup")
+    with open(path, "w", encoding="utf-8") as f:
+        ini.write(f, space_around_delimiters=False)
+
+
+class RemoteZip(io.RawIOBase):
+    """ZIP-i tam yükləmədən içindən fayl oxumaq üçün."""
+    def __init__(self, url):
+        self.url, self.pos = url, 0
+        with open_url(url, 20, {"Range": "bytes=0-0"}) as r:
+            self.size = int(r.headers["Content-Range"].split("/")[-1])
+
+    def seekable(self):
+        return True
+
+    def readable(self):
+        return True
+
+    def tell(self):
+        return self.pos
+
+    def seek(self, offset, whence=0):
+        self.pos = offset + (0, self.pos, self.size)[whence]
+        return self.pos
+
+    def readinto(self, buf):
+        if self.pos >= self.size:
+            return 0
+        end = min(self.pos + len(buf), self.size) - 1
+        with open_url(self.url, 30, {"Range": f"bytes={self.pos}-{end}"}) as r:
+            if r.status != 206:
+                raise IOError("Range dəstəklənmir")
+            data = r.read()
+        buf[:len(data)] = data
+        self.pos += len(data)
+        return len(data)
+
+
+PREVIEW = re.compile(r"(ui|ui/[^/]+|skins/[^/]+)/preview\.(jpg|png)$", re.I)
+SLOTS = threading.Semaphore(3)
+
+
+def data_uri(data):
+    mime = "png" if data[:4] == b"\x89PNG" else "jpeg"
+    return f"data:image/{mime};base64," + base64.b64encode(data).decode()
 
 
 class Api:
@@ -143,6 +203,7 @@ class Api:
         self._allow = []
         self.busy = self._launching = False
         self.pct, self.text = 0, ""
+        self._stop, self._paused = False, []
 
     def _load(self):
         try:
@@ -196,39 +257,74 @@ class Api:
                             "cars": [c for c in s["cars"] if not c.startswith("traffic") and self._has("cars", c)]})
         return {"sid": sid, "user": user, "allowed": allowed, "ac": bool(self._ac), "servers": servers,
                 "mods": list(mods.values()), "busy": self.busy, "launching": self._launching,
-                "pct": self.pct, "text": self.text}
+                "pct": self.pct, "text": self.text, "paused": self._paused, "lang": self._cfg.get("lang", "az")}
 
     def preview(self, kind, name):
-        if not self._ac or kind not in ("cars", "tracks"):
+        if kind not in ("cars", "tracks"):
             return ""
-        root = glob.escape(os.path.join(self._ac, "content", kind, os.path.basename(name)))
-        patterns = ["skins/*/preview.*"] if kind == "cars" else ["ui/preview.png", "ui/*/preview.png"]
-        for pattern in patterns:
-            for path in sorted(glob.glob(os.path.join(root, pattern))):
-                mime = "png" if path.lower().endswith(".png") else "jpeg"
-                with open(path, "rb") as f:
-                    return f"data:image/{mime};base64," + base64.b64encode(f.read()).decode()
-        return ""
+        name = os.path.basename(name)
+        if self._has(kind, name):
+            root = os.path.join(self._ac, "content", kind, name)
+            for pattern in ("ui/preview.*", "ui/*/preview.*", "skins/*/preview.*"):
+                for path in sorted(glob.glob(os.path.join(glob.escape(root), pattern))):
+                    with open(path, "rb") as f:
+                        return data_uri(f.read())
+        cache = os.path.join(os.path.expanduser("~"), ".azemp_previews", name)
+        try:
+            if not os.path.isfile(cache):
+                url = self.link(name)
+                if not url:
+                    return ""
+                with SLOTS, zipfile.ZipFile(io.BufferedReader(RemoteZip(url), 256 * 1024)) as z:
+                    found = sorted((n for n in z.namelist() if PREVIEW.match(n.split("/", 1)[-1])),
+                                   key=lambda n: ("/skins/" in n, n))
+                    if not found:
+                        return ""
+                    data = z.read(found[0])
+                os.makedirs(os.path.dirname(cache), exist_ok=True)
+                with open(cache, "wb") as f:
+                    f.write(data)
+            with open(cache, "rb") as f:
+                return data_uri(f.read())
+        except Exception:
+            return ""
 
     def preset(self, group, name):
-        table, names, file = {"video": (VIDEO, ("low", "medium", "high"), "video.ini"),
-                              "wheel": (WHEEL, ("g29", "moza"), "controls.ini")}[group]
         try:
-            path = os.path.join(documents(), "Assetto Corsa", "cfg", file)
-            if game_running() or not os.path.isfile(path):
-                self.text = "Oyunu bağla" if game_running() else "Əvvəlcə oyunu bir dəfə aç"
+            cfg = os.path.join(documents(), "Assetto Corsa", "cfg")
+            if game_running():
+                self.text = "Oyunu bağla"
                 return False
-            if not os.path.isfile(path + ".azemp_backup"):
-                shutil.copy(path, path + ".azemp_backup")
-            ini = configparser.ConfigParser(interpolation=None, strict=False, inline_comment_prefixes=(";",))
-            ini.optionxform = str
-            ini.read(path, encoding="utf-8-sig")
-            for (section, key), values in table.items():
-                if not ini.has_section(section):
-                    ini.add_section(section)
-                ini[section][key] = str(values[names.index(name)])
-            with open(path, "w", encoding="utf-8") as f:
-                ini.write(f, space_around_delimiters=False)
+            if group == "csp":
+                if not self._ac or not os.path.isdir(os.path.join(self._ac, "extension")):
+                    self.text = "CSP quraşdırılmayıb"
+                    return False
+                src = read_ini(res(f"assets/csp_{name}.ini"))
+                for module in set(src["CONFIGURATION"]["AFFECTED_SECTIONS"].split(",")):
+                    out = read_ini(text="")
+                    for section in src.sections():
+                        if section.startswith(module + ":"):
+                            out[section.split(":", 1)[1]] = src[section]
+                    path = os.path.join(cfg, "extension", module.lower() + ".ini")
+                    if out.sections() or os.path.isfile(path):
+                        save_ini(path, out)
+            else:
+                file = os.path.join(cfg, "video.ini" if group == "video" else "controls.ini")
+                if not os.path.isfile(file):
+                    self.text = "Əvvəlcə oyunu bir dəfə aç"
+                    return False
+                ini = read_ini(file)
+                if group == "video":
+                    with open(res(f"assets/video_{name}.json"), encoding="utf-8-sig") as f:
+                        src = read_ini(text=json.load(f)["VideoData"])
+                    values = [(a, k, v) for a in src.sections() for k, v in src[a].items() if k not in KEEP]
+                else:
+                    values = [(a, k, str(v[WHEELS.index(name)])) for (a, k), v in WHEEL.items()]
+                for section, key, value in values:
+                    if not ini.has_section(section):
+                        ini.add_section(section)
+                    ini[section][key] = value
+                save_ini(file, ini)
             self.text = ""
             return True
         except Exception as e:
@@ -237,6 +333,14 @@ class Api:
                 f.write(f"preset: {e!r}\n")
             return False
 
+    def lang(self, code):
+        self._cfg["lang"] = code
+        with open(CONFIG, "w", encoding="utf-8") as f:
+            json.dump(self._cfg, f)
+
+    def pause(self):
+        self._stop = self.busy
+
     def get(self, names):
         if self.busy or not self._ac or game_running():
             return
@@ -244,6 +348,7 @@ class Api:
         todo = [(all_items[n], n) for n in names if n in all_items and self.link(n) and not self._has(all_items[n], n)]
         if todo:
             self.busy, self.pct, self.text = True, 0, ""
+            self._stop, self._paused = False, []
             threading.Thread(target=self.install, args=(todo, self._ac), daemon=True).start()
 
     def join(self, index, car):
@@ -309,6 +414,9 @@ class Api:
         for i, (kind, name) in enumerate(items, 1):
             try:
                 self.install_one(kind, name, ac, f"{i} / {len(items)}")
+            except Stopped:
+                self._paused = [n for _, n in items[i - 1:]]
+                break
             except Exception as e:
                 failed.append(f"{name}: {e}")
                 try:
@@ -334,6 +442,8 @@ class Api:
                     done, last = have, -1
                     with open(part, "ab" if have else "wb") as out:
                         while chunk := r.read(256 * 1024):
+                            if self._stop:
+                                raise Stopped
                             out.write(chunk)
                             done += len(chunk)
                             fails = 0
@@ -401,7 +511,8 @@ class Api:
 def page():
     with open(res("ui.html"), encoding="utf-8") as f:
         html = f.read()
-    for tag, name in (("__LOGO__", "logo.png"), ("__MEDIUM__", "Inter-Medium.otf"), ("__BOLD__", "Inter-Bold.otf")):
+    for tag, name in (("__LOGO__", "logo.png"), ("__MEDIUM__", "Inter-Medium.otf"), ("__BOLD__", "Inter-Bold.otf"),
+                      ("__AZEMP__", "assets/azemp.png"), ("__BG__", "assets/bg.jpg")):
         with open(res(name), "rb") as f:
             html = html.replace(tag, base64.b64encode(f.read()).decode())
     path = os.path.join(tempfile.gettempdir(), "azemp_go_ui.html")
