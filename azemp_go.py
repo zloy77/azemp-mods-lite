@@ -197,6 +197,23 @@ SLOTS = threading.Semaphore(3)
 DRIVE_FOLDER = "1LpSs5QUiI_uDIXvPOJZmIV9DGP2wv-BL"  # AzeMP Traffic Mods
 
 
+TRAFFIC = "https://api.github.com/repos/zloy77/azemp-mods-lite/releases/tags/azemp-go"
+
+
+def release_links(assets):
+    """Release faylları: {mod adı: link}."""
+    links = {}
+    for a in assets:
+        stem, ext = os.path.splitext(a["name"].lower())
+        if ext not in (".zip", ".rar"):
+            continue
+        links[stem] = a["browser_download_url"]
+        if stem.startswith("azemp_ngc_traffic_"):
+            short = stem[len("azemp_ngc_"):].replace("traffic_dodge_taxi", "traffic_dodge_grand_caravan_taxi")
+            links.setdefault(short, a["browser_download_url"])
+    return links
+
+
 def drive_links(page):
     """Drive qovluğunun səhifəsindən {mod adı: yükləmə linki}."""
     links = {}
@@ -377,6 +394,14 @@ class Api:
         except Exception as e:
             with open(LOG, "a", encoding="utf-8") as f:
                 f.write(f"drive: {e!r}\n")
+        try:
+            found = release_links(get_json(TRAFFIC, 15)["assets"])
+            self.links.update(found)  # trafik release-i mods.json və Drive-dan üstündür
+            with open(LOG, "a", encoding="utf-8") as f:
+                f.write(f"traffic: {', '.join(sorted(found))}\n")
+        except Exception as e:
+            with open(LOG, "a", encoding="utf-8") as f:
+                f.write(f"traffic: {e!r}\n")
         try:
             self._allow = get_json(RAW + "whitelist.json", 8)["users"]
         except Exception:
