@@ -5,6 +5,7 @@ import base64, configparser, ctypes, glob, hashlib, io, re, urllib.error, urllib
 import webview
 
 RAW = "https://raw.githubusercontent.com/zloy77/azemp-mods-lite/main/"
+RELEASE = "https://github.com/zloy77/azemp-mods-lite/releases/download/go/"
 CONFIG = os.path.join(os.path.expanduser("~"), ".azemp_go.json")
 LOG = os.path.join(os.path.expanduser("~"), "azemp_go.log")
 
@@ -32,6 +33,14 @@ def open_url(url, timeout=20, extra=None):
 def get_json(url, timeout=20):
     with open_url(url, timeout) as r:
         return json.loads(r.read().decode("utf-8-sig"))
+
+
+def my_version():
+    try:
+        with open(res("assets/version.txt"), encoding="utf-8-sig") as f:
+            return int(f.read().split()[0])
+    except (OSError, ValueError, IndexError):
+        return 0  # mənbədən işə salınıb: yeniləmə yoxdur
 
 
 def is_ac(path):
@@ -204,6 +213,59 @@ class Api:
         self.busy = self._launching = False
         self.pct, self.text = 0, ""
         self._stop, self._paused = False, []
+        self._new = None  # (versiya, sha256)
+
+    def _watch(self):
+        mine = my_version()
+        if not mine or not getattr(sys, "frozen", False):
+            return
+        try:
+            os.remove(sys.executable + ".old")
+        except OSError:
+            pass
+        while True:
+            try:
+                with open_url(RELEASE + "version.txt", 10) as r:
+                    number, digest = r.read().decode("utf-8-sig").split()[:2]
+                if int(number) > mine:
+                    self._new = (int(number), digest.lower())
+            except Exception:
+                pass
+            time.sleep(120)
+
+    def update(self):
+        if self._new and not self.busy and not game_running():
+            self.busy, self.pct, self.text, self._stop = True, 0, "", False
+            threading.Thread(target=self._update, daemon=True).start()
+
+    def _update(self):
+        exe = sys.executable
+        new, old = exe + ".new", exe + ".old"
+        try:
+            if os.path.exists(new):
+                os.remove(new)
+            self.download(RELEASE + "AzeMP_GO.exe", new, "Yenilənir")
+            digest = hashlib.sha256()
+            with open(new, "rb") as f:
+                while chunk := f.read(1 << 20):
+                    digest.update(chunk)
+            if digest.hexdigest() != self._new[1]:
+                os.remove(new)
+                raise IOError("sha256 uyğun gəlmir")
+            if os.path.exists(old):
+                os.remove(old)
+            os.replace(exe, old)  # işləyən exe silinmir, amma adı dəyişir
+            try:
+                os.replace(new, exe)
+            except OSError:
+                os.replace(old, exe)
+                raise
+            subprocess.Popen([exe], env={**os.environ, "PYINSTALLER_RESET_ENVIRONMENT": "1"})
+            self._w.destroy()
+        except Exception as e:
+            self.busy, self.text = False, "Yeniləmə alınmadı"
+            with open(LOG, "a", encoding="utf-8") as f:
+                f.write(f"update: {e!r}\n")
 
     def _load(self):
         try:
@@ -274,7 +336,7 @@ class Api:
                             "cars": list(dict.fromkeys(c for c in self._cars(i) if not c.startswith("traffic")))})
         return {"sid": sid, "user": user, "allowed": allowed, "ac": bool(self._ac), "servers": servers,
                 "mods": list(mods.values()), "busy": self.busy, "launching": self._launching,
-                "pct": self.pct, "text": self.text, "paused": self._paused, "lang": self._cfg.get("lang", "az")}
+                "pct": self.pct, "text": self.text, "paused": self._paused, "update": bool(self._new), "lang": self._cfg.get("lang", "az")}
 
     def preview(self, kind, name):
         if kind not in ("cars", "tracks"):
@@ -556,4 +618,4 @@ if __name__ == "__main__":
     api = Api()
     api._w = webview.create_window("AzeMP GO", url=page(), js_api=api, fullscreen=True,
                                    min_size=(900, 600), background_color="#08050d")
-    webview.start(lambda: threading.Thread(target=api._load, daemon=True).start())
+    webview.start(lambda: [threading.Thread(target=t, daemon=True).start() for t in (api._load, api._watch)])
