@@ -2,7 +2,7 @@ name: Build AzeMP GO
 on:
   workflow_dispatch:
   push:
-    paths: [azemp_go.py, ui.html, logo.png, icon.ico, .github/workflows/build_go.yml]
+    paths: [assets/**, azemp_go.py, ui.html, logo.png, icon.ico, .github/workflows/build_go.yml]
 jobs:
   build:
     runs-on: windows-latest
@@ -12,7 +12,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install pywebview pyinstaller certifi
-      - run: pyinstaller --onefile --windowed --noupx --name AzeMP_GO --icon icon.ico --collect-all webview --collect-all clr_loader --collect-all pythonnet --collect-all certifi --add-data "ui.html;." --add-data "logo.png;." --add-data "Inter-Medium.otf;." --add-data "Inter-Bold.otf;." --add-data "servers.json;." azemp_go.py
+      - run: pyinstaller --onefile --windowed --noupx --name AzeMP_GO --icon icon.ico --collect-all webview --collect-all clr_loader --collect-all pythonnet --collect-all certifi --add-data "ui.html;." --add-data "logo.png;." --add-data "Inter-Medium.otf;." --add-data "Inter-Bold.otf;." --add-data "servers.json;." --add-data "assets;assets" azemp_go.py
       - uses: actions/upload-artifact@v4
         with:
           name: AzeMP_GO
