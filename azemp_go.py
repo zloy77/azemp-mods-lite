@@ -253,10 +253,16 @@ class Api:
         mine = my_version()
         if not mine or not getattr(sys, "frozen", False):
             return
-        try:
-            os.remove(sys.executable + ".old")
-        except OSError:
-            pass
+        old = sys.executable + ".old"
+        for _ in range(60):  # köhnə proses bağlanana qədər fayl kilidli qalır
+            try:
+                os.remove(old)
+            except FileNotFoundError:
+                break
+            except OSError:
+                time.sleep(1)
+                continue
+            break
         while True:
             self.check()
             time.sleep(120)
@@ -337,6 +343,7 @@ class Api:
             if os.path.exists(old):
                 os.remove(old)
             os.replace(exe, old)  # işləyən exe silinmir, amma adı dəyişir
+            ctypes.windll.kernel32.SetFileAttributesW(old, 2)  # gizli
             try:
                 os.replace(new, exe)
             except OSError:
