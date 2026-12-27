@@ -275,7 +275,7 @@ class Api:
                 with open(res("servers.json"), encoding="utf-8") as f:
                     self._servers = json.load(f)["servers"]
             for m in get_json(RAW + "mods.json")["mods"]:
-                self.links[m["url"].split("/")[-1].rsplit(".", 1)[0].lower()] = m["url"]
+                self.links[(m.get("id") or m["url"].split("/")[-1].rsplit(".", 1)[0]).lower().replace("&", "_")] = m["url"]
         except Exception:
             self.text = "İnternet bağlantısını yoxla"
         try:
@@ -564,7 +564,7 @@ class Api:
                 if not os.path.isdir(source):  # xarici ZIP-lərdə qovluq daha dərində ola bilər
                     source = next((os.path.join(r, name) for r, dirs, _ in os.walk(tmp) if name in dirs), source)
                 if not os.path.isdir(source):
-                    raise IOError("ZIP-in içində düzgün qovluq yoxdur")
+                    raise IOError(f"ZIP-in içində düzgün qovluq yoxdur, olanlar: {os.listdir(tmp)}")
                 target = os.path.join(base, name)
                 shutil.rmtree(target, ignore_errors=True)  # yenidən yükləmə
                 shutil.move(source, target)
