@@ -1,6 +1,6 @@
 """AzeMP GO - AzeMP serverləri üçün launcher."""
 import http.client, json, os, shutil, ssl, subprocess, sys, tempfile, threading, time
-import base64, configparser, ctypes, hashlib, urllib.error, urllib.request, webbrowser, zipfile
+import base64, configparser, ctypes, glob, hashlib, urllib.error, urllib.request, webbrowser, zipfile
 
 import webview
 
@@ -117,6 +117,19 @@ def write_race_ini(sections):
         ini.write(f, space_around_delimiters=False)
 
 
+# (bölmə, açar): aşağı, orta, yüksək
+VIDEO = {("VIDEO", "AASAMPLES"): (1, 2, 4), ("VIDEO", "ANISOTROPIC"): (4, 8, 16),
+         ("VIDEO", "SHADOW_MAP_SIZE"): (1024, 2048, 4096), ("ASSETTOCORSA", "WORLD_DETAIL"): (1, 3, 5),
+         ("EFFECTS", "SMOKE"): (1, 3, 5), ("EFFECTS", "MOTION_BLUR"): (0, 0, 4),
+         ("POST_PROCESS", "QUALITY"): (1, 3, 5), ("MIRROR", "SIZE"): (256, 512, 1024),
+         ("CUBEMAP", "SIZE"): (256, 1024, 2048)}
+# başlanğıc dəyərləri; düymə təyinatlarına toxunulmur
+WHEEL = {("STEER", "LOCK"): (900, 900), ("STEER", "FF_GAIN"): (1.0, 0.7), ("STEER", "FILTER_FF"): (0, 0),
+         ("FF_TWEAKS", "MIN_FF"): (0.1, 0), ("FF_ENHANCEMENT", "CURBS"): (0.1, 0.1),
+         ("FF_ENHANCEMENT", "ROAD"): (0.1, 0.1), ("FF_ENHANCEMENT", "SLIPS"): (0, 0),
+         ("FF_ENHANCEMENT", "ABS"): (0.1, 0.1)}
+
+
 class Api:
     def __init__(self):
         try:
@@ -177,13 +190,52 @@ class Api:
                 if self.link(n) or have:
                     mods[n] = {"id": n, "kind": kind, "have": have}
                     miss += not have
-            servers.append({"name": s["name"], "online": bool(info), "miss": miss,
+            servers.append({"name": s["name"], "track": s["track"], "online": bool(info), "miss": miss,
                             "players": info.get("clients", 0) if info else 0,
                             "max": info.get("maxclients", 0) if info else 0,
                             "cars": [c for c in s["cars"] if not c.startswith("traffic") and self._has("cars", c)]})
         return {"sid": sid, "user": user, "allowed": allowed, "ac": bool(self._ac), "servers": servers,
                 "mods": list(mods.values()), "busy": self.busy, "launching": self._launching,
                 "pct": self.pct, "text": self.text}
+
+    def preview(self, kind, name):
+        if not self._ac or kind not in ("cars", "tracks"):
+            return ""
+        root = glob.escape(os.path.join(self._ac, "content", kind, os.path.basename(name)))
+        patterns = ["skins/*/preview.*"] if kind == "cars" else ["ui/preview.png", "ui/*/preview.png"]
+        for pattern in patterns:
+            for path in sorted(glob.glob(os.path.join(root, pattern))):
+                mime = "png" if path.lower().endswith(".png") else "jpeg"
+                with open(path, "rb") as f:
+                    return f"data:image/{mime};base64," + base64.b64encode(f.read()).decode()
+        return ""
+
+    def preset(self, group, name):
+        table, names, file = {"video": (VIDEO, ("low", "medium", "high"), "video.ini"),
+                              "wheel": (WHEEL, ("g29", "moza"), "controls.ini")}[group]
+        try:
+            path = os.path.join(documents(), "Assetto Corsa", "cfg", file)
+            if game_running() or not os.path.isfile(path):
+                self.text = "Oyunu bağla" if game_running() else "Əvvəlcə oyunu bir dəfə aç"
+                return False
+            if not os.path.isfile(path + ".azemp_backup"):
+                shutil.copy(path, path + ".azemp_backup")
+            ini = configparser.ConfigParser(interpolation=None, strict=False, inline_comment_prefixes=(";",))
+            ini.optionxform = str
+            ini.read(path, encoding="utf-8-sig")
+            for (section, key), values in table.items():
+                if not ini.has_section(section):
+                    ini.add_section(section)
+                ini[section][key] = str(values[names.index(name)])
+            with open(path, "w", encoding="utf-8") as f:
+                ini.write(f, space_around_delimiters=False)
+            self.text = ""
+            return True
+        except Exception as e:
+            self.text = "Ayar yazılmadı"
+            with open(LOG, "a", encoding="utf-8") as f:
+                f.write(f"preset: {e!r}\n")
+            return False
 
     def get(self, names):
         if self.busy or not self._ac or game_running():
