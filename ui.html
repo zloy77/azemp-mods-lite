@@ -195,28 +195,34 @@ addEventListener('pywebviewready',()=>api().gallery().then(g=>{gal=g;last=''}));
 addEventListener('pywebviewready',async function loop(){try{await tick()}catch(e){console.error(e)}setTimeout(loop,900)});
 </script>
 <script>
-// arxa fondakı canlı loqolar: yavaş üzür, maus onları qarışdırır və işıqlandırır
-(()=>{const intro=document.getElementById('intro'),cv=document.getElementById('bg'),g=cv.getContext('2d'),W=62,H=17,R=230;
-const sprite=src=>{const c=document.createElement('canvas');c.width=W*2;c.height=H*2;const i=new Image();i.onload=()=>c.getContext('2d').drawImage(i,0,0,W*2,H*2);i.src=src;return c};
-const dim=sprite('data:image/png;base64,__AZEMP__'),lit=sprite('data:image/png;base64,__AZEMPG__');
+// arxa fon: AzeMP işarəsinin iki xətti sərbəst üzür, maus onları dağıdır
+(()=>{const intro=document.getElementById('intro'),cv=document.getElementById('bg'),g=cv.getContext('2d'),W=13,H=26,R=220;
+const sprite=colors=>{const c=document.createElement('canvas');c.width=183;c.height=372;const x=c.getContext('2d'),f=x.createLinearGradient(0,0,183,0);
+ f.addColorStop(0,colors[0]);f.addColorStop(1,colors[1]);x.fillStyle=f;
+ for(const q of [[[0,70],[70,0],[70,189],[0,259]],[[113,184],[183,114],[183,302],[113,372]]]){x.beginPath();q.forEach(p=>x.lineTo(...p));x.fill()}return c};
+const dim=sprite(['#fff','#fff']),lit=sprite(['#f401f2','#9502e5']),rnd=(a,b)=>a+Math.random()*(b-a);
 let P=[],w=0,h=0,mx=-999,my=-999,dx=0,dy=0,moved=-1e9,awake=0,last=0;
-function build(){w=innerWidth;h=innerHeight;const k=devicePixelRatio||1;cv.width=w*k;cv.height=h*k;g.setTransform(k,0,0,k,0,0);P=[];
- for(let r=0,y=0;y<h+60;r++,y+=38)for(let x=(r%2)*46;x<w+60;x+=92)P.push({hx:x,hy:y,x,y,vx:0,vy:0,a:0,va:0,glow:0,f:Math.random()*6.28})}
+const spawn=(p,edge)=>{p.x=rnd(0,w);p.y=rnd(0,h);p.bx=rnd(-.18,.18);p.by=rnd(-.18,.18);
+ if(edge){if(Math.random()<.5){p.x=Math.random()<.5?-30:w+30;p.bx=(p.x<0?1:-1)*rnd(.08,.25)}else{p.y=Math.random()<.5?-30:h+30;p.by=(p.y<0?1:-1)*rnd(.08,.25)}}
+ p.vx=p.bx;p.vy=p.by;p.a=rnd(-.6,.6);p.spin=rnd(-.002,.002);p.va=p.spin;p.glow=0;return p};
+function build(){w=innerWidth;h=innerHeight;const k=devicePixelRatio||1;cv.width=w*k;cv.height=h*k;g.setTransform(k,0,0,k,0,0);
+ P=Array.from({length:Math.round(w*h/6000)},()=>spawn({}))}
 addEventListener('resize',build);build();
 intro.addEventListener('pointermove',e=>{if(mx>-999){dx+=e.clientX-mx;dy+=e.clientY-my}mx=e.clientX;my=e.clientY;moved=performance.now()});
 intro.addEventListener('pointerleave',()=>{mx=my=-999});
 function frame(t){requestAnimationFrame(frame);if(intro.classList.contains('hide'))return;
  const n=Math.min((t-last)/16.7||1,3);last=t;awake+=((t-moved<900?1:0)-awake)*.03*n;
- const mvx=Math.max(-40,Math.min(40,dx)),mvy=Math.max(-40,Math.min(40,dy)),speed=Math.hypot(mvx,mvy);dx=dy=0;g.clearRect(0,0,w,h);
+ const mvx=Math.max(-50,Math.min(50,dx)),mvy=Math.max(-50,Math.min(50,dy)),speed=Math.hypot(mvx,mvy);dx=dy=0;g.clearRect(0,0,w,h);
  for(const p of P){const ox=p.x-mx,oy=p.y-my,d=Math.hypot(ox,oy),near=d<R?1-d/R:0;
-  if(near&&speed){const turn=(ox*mvy-oy*mvx)<0?-1:1,sw=speed*near*.09;
-   p.vx+=mvx*near*.07-oy/(d||1)*sw*turn;p.vy+=mvy*near*.07+ox/(d||1)*sw*turn;p.va+=turn*sw*.012}
-  p.vx+=(p.hx+Math.sin(t*.00025+p.f)*16-p.x)*.0025*n;p.vy+=(p.hy+Math.cos(t*.0002+p.f*1.7)*12-p.y)*.0025*n;
-  const damp=Math.pow(.95,n);p.vx*=damp;p.vy*=damp;p.va=(p.va-p.a*.002*n)*damp;p.x+=p.vx*n;p.y+=p.vy*n;p.a+=p.va*n;
+  if(near&&speed){const sw=speed*near*.005,out=speed*near*.003;
+   p.vx+=mvx*near*.006+(ox*out-oy*sw)/(d||1);p.vy+=mvy*near*.006+(oy*out+ox*sw)/(d||1);p.va+=rnd(-1,1)*speed*near*.004}
+  const ease=Math.min(1,.008*n);p.vx+=(p.bx-p.vx)*ease;p.vy+=(p.by-p.vy)*ease;p.va+=(p.spin-p.va)*ease*2;
+  p.x+=p.vx*n;p.y+=p.vy*n;p.a+=p.va*n;
+  if(p.x<-40||p.x>w+40||p.y<-40||p.y>h+40)spawn(p,true);  // ekrandan çıxan başqa tərəfdən yenisi kimi gəlir
   p.glow=Math.max(near*awake,p.glow*Math.pow(.96,n));
-  g.save();g.translate(p.x,p.y);g.rotate(p.a-.31);
-  g.globalAlpha=.055+.075*awake;g.drawImage(dim,-W/2,-H/2,W,H);
-  if(p.glow>.01){g.globalAlpha=Math.min(1,p.glow*1.5);g.shadowColor='#ee00e6';g.shadowBlur=14*p.glow;g.drawImage(lit,-W/2,-H/2,W,H)}
+  g.save();g.translate(p.x,p.y);g.rotate(p.a);
+  g.globalAlpha=.05+.05*awake;g.drawImage(dim,-W/2,-H/2,W,H);
+  if(p.glow>.01){g.globalAlpha=Math.min(.55,p.glow);g.shadowColor='#ee00e6';g.shadowBlur=8*p.glow;g.drawImage(lit,-W/2,-H/2,W,H)}
   g.restore()}}
 requestAnimationFrame(frame)})();
 </script>
