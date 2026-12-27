@@ -58,6 +58,16 @@ aside #prof{margin-top:auto;display:flex;align-items:center;gap:10px;opacity:1;p
 .UKR{background:linear-gradient(#0057b7 50%,#ffd700 50%)}.DEU{background:linear-gradient(#000 33%,#d00 33% 66%,#fc0 66%)}
 .newchip{position:absolute;top:70px;right:60px;background:#19c96b;border-radius:30px;padding:9px 16px;font-size:13px}
 .card.mark{border-color:#43e08a;box-shadow:0 0 30px #43e08a}
+::-webkit-scrollbar{width:0;height:0}
+main{overflow-x:hidden;padding:0 12px}
+#dlg,#modal{background:#0a061173;backdrop-filter:blur(8px)}
+#dlg>div,#modal>div{background:linear-gradient(145deg,#ffffff1c,#7d00e224);border:1px solid #ffffff26;backdrop-filter:blur(30px) saturate(150%);border-radius:18px;box-shadow:0 24px 70px #0008}
+#dlg>div{width:min(400px,86vw);gap:16px}
+#dlg h2{font-size:20px}#dlg p,#dlg label{font-size:14px}#dlg input{margin-top:8px;font-size:14px}
+#dlg .row{margin:0;gap:8px}#dlg>div>*{flex:none}
+#dlg button.glass,#dlg button.pill,#modal button{font-size:14px;padding:11px 18px;border-radius:10px}
+#dlg button.pill,#modal button.pill{background:linear-gradient(100deg,#ee00e6,#7d00e2)}
+#dlg .nats{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}#dlg .nats button{padding:10px 0}
 </style>
 <aside class="glass"><img src="data:image/png;base64,__LOGO__" alt="GO"><nav style="display:contents"></nav><button id="prof"></button><img class="az" src="data:image/png;base64,__AZEMP__" alt="AzeMP" style="width:110px;margin:14px 0 0 12px"></aside>
 <main></main><div id="modal" class="hide"></div>
@@ -100,27 +110,27 @@ const TABS=['Serverlər','Modlar','Ayarlar','Xəbərlər','Dəstək'];
 let mark=null,form={kind:'Təklif',text:'',contact:'',status:''};
 const support=()=>`<div style="max-width:560px"><div class="row">${['Təklif','Şikayət','İrad'].map(k=>btn(k,`data-kind="${k}"`,'glass '+(form.kind==k?'on':''))).join('')}</div>
 <textarea data-f="text" maxlength="2000" placeholder="${T('Mesajın')}">${esc(form.text)}</textarea><input data-f="contact" maxlength="100" placeholder="${T('Cavab üçün əlaqə')} (Instagram, e-mail)" value="${esc(form.contact)}" style="margin:10px 0"><p class="dim" style="margin-bottom:12px">${T('Adın və Steam ID-n mesaja əlavə olunur')}</p><div class="row">${btn('Göndər','data-send="1"','go')}<span>${T(form.status)}</span></div></div>`;
-const NAT=['AZE','TUR','RUS','GEO','UKR','DEU'],flag=c=>`<i class="fl ${c=='AZE'?'fa':c=='RUS'?'ru':c}"></i>`;
+const NAT={AZE:'AZ',TUR:'TR',RUS:'RU',GEO:'GE',UKR:'UA',DEU:'DE'};
 const avatar=()=>`<span class="av">${S.avatar?`<img src="${S.avatar}" alt="">`:esc((S.nick||S.user||'?')[0])}</span>`;
 let dlg=null,nat='AZE';
 function show(html){dlg=html;$('#dlg').classList.toggle('hide',!html);$('#dlg').innerHTML=html?`<div class="glass">${html}</div>`:'';loadPics()}
-const x=btn('Bağla','data-x="1"','glass');
+const x=btn('Bağla','data-x="1"','glass'),xr=`<div class="row">${x}</div>`;
 async function checkUpd(){show(`<p>${T('Yoxlanılır')}…</p>`);const r=await api().check();
- show(r=='new'?`<h2>${T('Yeni versiya var')}</h2><p>${T('Yeniləmək istəyirsən?')}</p><div class="row">${btn('Bəli','data-yes="1"','go')}${btn('Xeyr','data-x="1"','glass')}</div>`:`<p>${r=='latest'?'✓ '+T('Ən son versiyadır'):T('Yoxlamaq alınmadı')}</p>${x}`)}
+ show(r=='new'?`<h2>${T('Yeni versiya var')}</h2><p>${T('Yeniləmək istəyirsən?')}</p><div class="row">${btn('Bəli','data-yes="1"')}${btn('Xeyr','data-x="1"','glass')}</div>`:`<p>${r=='latest'?'✓ '+T('Ən son versiyadır'):T('Yoxlamaq alınmadı')}</p>${xr}`)}
 const newCars=()=>show(`<h2>${T('Yeni maşınlar')}</h2>${S.mods.filter(m=>S.new.includes(m.id)).map(m=>`<div class="card glass" style="flex:none"><div class="pic">${img(m.kind,m.id)}</div><p>${esc(nice(m.id))}${m.have?'<span class="ok">✓</span>':m.link?btn('Yüklə',`data-newget="${esc(m.id)}"`):''}</p></div>`).join('')}<div class="row">${btn('Oldu','data-ok="1"')}${x}</div>`);
-const profile=()=>show(`<div class="row">${avatar()}<b>${esc(S.user)}</b></div><label>${T('Oyun adı')}<input id="nick" maxlength="30" value="${esc(S.nick||S.user)}"></label><div class="row">${NAT.map(c=>`<button class="glass ${c==nat?'on':''}" style="padding:8px" data-nat="${c}">${flag(c)}${c}</button>`).join('')}</div><div class="row">${btn('Yadda saxla','data-save="1"','go')}${x}</div>`);
+const profile=()=>show(`<div class="row">${avatar()}<b>${esc(S.user)}</b></div><label>${T('Oyun adı')}<input id="nick" maxlength="30" value="${esc(S.nick||S.user)}"></label><div class="nats">${Object.entries(NAT).map(([c,l])=>`<button class="glass ${c==nat?'on':''}" data-nat="${c}">${l}</button>`).join('')}</div><div class="row">${btn('Yadda saxla','data-save="1"')}${x}</div>`);
 $('#prof').onclick=()=>{nat=S.nation;profile()};$('#car').onclick=newCars;
 document.addEventListener('input',e=>{const f=e.target.dataset.f;if(f)form[f]=e.target.value});
 $('#dlg').addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;
  if(d.x)show(null);
- else if(d.yes){const ok=await api().update();show(ok?null:`<p>${T('Oyunu bağla və yükləmənin bitməsini gözlə')}</p>${x}`)}
+ else if(d.yes){const ok=await api().update();show(ok?null:`<p>${T('Oyunu bağla və yükləmənin bitməsini gözlə')}</p>${xr}`)}
  else if(d.ok){await api().seen(S.new);show(null)}
  else if(d.newget){const id=d.newget;await api().seen([id]);api().get([id]);mark=id;open=null;at={tab:1,sub:0,kind:'cars',srv:null};hist=[];entered=true;$('#intro').classList.add('hide');show(null);view(true);document.querySelector('.card.mark')?.scrollIntoView({block:'center'});setTimeout(()=>{mark=null;view()},6000)}
  else if(d.nat){const v=$('#nick').value;nat=d.nat;profile();$('#nick').value=v}
  else if(d.save){await api().profile($('#nick').value,nat);show(null)}});
 function view(anim){
  $('nav').innerHTML=TABS.map((t,i)=>btn(t,`data-go="tab:${i}"`,i==at.tab?'on':'')).join('');
- const m=$('main');m.innerHTML=(hist.length?`<div class="row">${btn('Geri','data-back="1"','glass')}</div>`:'')+[servers,mods,settings,news,support][at.tab]();
+ const m=$('main');m.innerHTML=(hist.length&&!(at.tab==0&&at.srv==null)?`<div class="row">${btn('Geri','data-back="1"','glass')}</div>`:'')+[servers,mods,settings,news,support][at.tab]();
  if(anim){m.classList.remove('in');void m.offsetWidth;m.classList.add('in');m.scrollTop=0}
  const x=S.mods.find(q=>q.id==open);$('#modal').classList.toggle('hide',!x);
  $('#modal').innerHTML=x?`<div class="glass"><div class="pic">${img(x.kind,x.id)}</div><div class="row" style="margin:14px 0 0"><b style="text-transform:capitalize;margin-right:auto">${esc(nice(x.id))}</b>${x.have?`<span class="ok">✓ ${T('Hazırdır')}</span>${x.link?btn('Yenidən yüklə',`data-again="${esc(x.id)}" ${S.busy?'disabled':''}`)+btn(ask==x.id?'Əminsən?':'Sil',`data-del="${esc(x.id)}" ${S.busy?'disabled':''}`,'glass'):''}`:x.link?getBtn(x.id):''}${btn('Bağla','data-shut="1"','glass')}</div></div>`:'';
