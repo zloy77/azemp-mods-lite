@@ -352,11 +352,14 @@ def page():
     for tag, name in (("__LOGO__", "logo.png"), ("__MEDIUM__", "Inter-Medium.otf"), ("__BOLD__", "Inter-Bold.otf")):
         with open(res(name), "rb") as f:
             html = html.replace(tag, base64.b64encode(f.read()).decode())
-    return html
+    path = os.path.join(tempfile.gettempdir(), "azemp_go_ui.html")
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(html)
+    return path
 
 
 if __name__ == "__main__":
     api = Api()
-    api._w = webview.create_window("AzeMP GO", html=page(), js_api=api, fullscreen=True,
+    api._w = webview.create_window("AzeMP GO", url=page(), js_api=api, fullscreen=True,
                                    min_size=(900, 600), background_color="#08050d")
     webview.start(lambda: threading.Thread(target=api._load, daemon=True).start())
