@@ -194,6 +194,39 @@ PREVIEW = re.compile(r"(ui|ui/[^/]+|skins/[^/]+)/preview\.(jpg|png)$", re.I)
 SLOTS = threading.Semaphore(3)
 
 
+DRIVE_FOLDER = "1LpSs5QUiI_uDIXvPOJZmIV9DGP2wv-BL"  # AzeMP Traffic Mods
+
+
+def drive_links(page):
+    """Drive qovluğunun səhifəsindən {mod adı: yükləmə linki}."""
+    links = {}
+    for file_id, title in re.findall(r'id="entry-([\w-]+)".*?class="flip-entry-title">([^<]+)<', page, re.S):
+        stem, ext = os.path.splitext(title.strip().lower())
+        if ext not in (".zip", ".rar"):
+            continue
+        url = f"https://drive.usercontent.google.com/download?id={file_id}&export=download&confirm=t"
+        stem = stem.replace("&", "_")
+        links[stem] = url
+        if stem.startswith("azemp_ngc_traffic_"):
+            short = stem[len("azemp_ngc_"):].replace("traffic_dodge_taxi", "traffic_dodge_grand_caravan_taxi")
+            links.setdefault(short, url)
+    return links
+
+
+def unpack(path, target):
+    """ZIP Python ilə, RAR isə exe-nin içindəki 7-Zip ilə açılır."""
+    with open(path, "rb") as f:
+        rar = f.read(4) == b"Rar!"
+    if not rar:
+        with zipfile.ZipFile(path) as z:
+            z.extractall(target)
+        return
+    done = subprocess.run([res("7z/7z.exe"), "x", "-y", "-p-", "-o" + target, path], stdin=subprocess.DEVNULL,
+                          capture_output=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    if done.returncode:
+        raise zipfile.BadZipFile("RAR açılmadı")
+
+
 def data_uri(data):
     mime = "png" if data[:4] == b"\x89PNG" else "jpeg"
     return f"data:image/{mime};base64," + base64.b64encode(data).decode()
@@ -327,6 +360,16 @@ class Api:
                 self.links[(m.get("id") or m["url"].split("/")[-1].rsplit(".", 1)[0]).lower().replace("&", "_")] = m["url"]
         except Exception:
             self.text = "İnternet bağlantısını yoxla"
+        try:
+            with open_url("https://drive.google.com/embeddedfolderview?id=" + DRIVE_FOLDER, 15) as r:
+                found = drive_links(r.read().decode("utf-8", "replace"))
+            for name, url in found.items():
+                self.links.setdefault(name, url)  # mods.json üstündür
+            with open(LOG, "a", encoding="utf-8") as f:
+                f.write(f"drive: {len(found)} ad: {', '.join(sorted(found))}\n")
+        except Exception as e:
+            with open(LOG, "a", encoding="utf-8") as f:
+                f.write(f"drive: {e!r}\n")
         try:
             self._allow = get_json(RAW + "whitelist.json", 8)["users"]
         except Exception:
@@ -617,8 +660,7 @@ class Api:
         self.text = "Quraşdırılır"
         try:
             with tempfile.TemporaryDirectory(dir=base, prefix="_azemp_") as tmp:
-                with zipfile.ZipFile(part) as z:
-                    z.extractall(tmp)
+                unpack(part, tmp)
                 source = os.path.join(tmp, name)
                 if not os.path.isdir(source):  # xarici ZIP-lərdə qovluq daha dərində ola bilər
                     source = next((os.path.join(r, name) for r, dirs, _ in os.walk(tmp) if name in dirs), source)
