@@ -587,7 +587,9 @@ class Api:
                 return
             base = f"http://{s['ip']}:{s['http_port']}"
             info = get_json(base + "/INFO", 8)
-            slots = get_json(f"{base}/JSON|{sid}", 8).get("Cars", [])
+            entry = get_json(f"{base}/JSON|{sid}", 8)
+            slots = entry.get("Cars", [])
+            features = ",".join(entry.get("Features") or [])  # CM kimi: CSP bunlarsız əl sıxışmanı keçmir
             free = [c for c in slots if c.get("Model") == car and not c.get("IsConnected") and c.get("IsEntryList", True)]
             if not free:
                 self.text = "Bu maşında boş yer yoxdur"
@@ -605,13 +607,17 @@ class Api:
                          "FIXED_SETUP": 0, "PENALTIES": 0, "DRIFT_MODE": 0},
                 "REMOTE": {"ACTIVE": 1, "SERVER_IP": s["ip"], "SERVER_PORT": info["tport"],
                            "SERVER_HTTP_PORT": s["http_port"], "NAME": user, "TEAM": "", "GUID": sid,
-                           "REQUESTED_CAR": car, "PASSWORD": ""},
+                           "REQUESTED_CAR": car, "PASSWORD": "",
+                           "SERVER_NAME": info.get("name", s["name"]), "__CM_EXTENDED": 1 if features else 0,
+                           **({"__FEATURES": features} if features else {})},
                 "CAR_0": {"MODEL": "-", **driver},
                 "SESSION_0": {"NAME": "Practice", "TYPE": 1, "DURATION_MINUTES": 0, "SPAWN_SET": "PIT"},
                 "AUTOSPAWN": {"ACTIVE": 1},
                 "REPLAY": {"ACTIVE": 0},
                 "BENCHMARK": {"ACTIVE": 0},
             })
+            with open(LOG, "a", encoding="utf-8") as f:
+                f.write(f"join: {s['name']} {car} features={features}\n")
             appid = os.path.join(self._ac, "steam_appid.txt")
             if not os.path.isfile(appid):
                 with open(appid, "w") as f:
