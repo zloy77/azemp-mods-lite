@@ -659,6 +659,12 @@ class Api:
     def discord(self):
         webbrowser.open("https://discord.gg/Zaez7MhWB")
 
+    def gallery(self):
+        try:
+            return get_json(RAW + "gallery.json", 8)["images"]
+        except Exception:
+            return []
+
     def close(self):
         self._w.destroy()
 
