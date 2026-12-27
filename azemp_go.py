@@ -350,7 +350,7 @@ class Api:
         try:
             if os.path.exists(new):
                 os.remove(new)
-            self.download(RELEASE + "AzeMP_GO.exe", new, "Yenilənir")
+            self.download(RELEASE + "AzeMP.exe", new, "Yenilənir")
             digest = hashlib.sha256()
             with open(new, "rb") as f:
                 while chunk := f.read(1 << 20):
@@ -773,7 +773,7 @@ def page():
     with open(res("ui.html"), encoding="utf-8") as f:
         html = f.read()
     for tag, name in (("__LOGO__", "logo.png"), ("__MEDIUM__", "Inter-Medium.otf"), ("__BOLD__", "Inter-Bold.otf"),
-                      ("__AZEMP__", "assets/azemp.png"), ("__BG__", "assets/bg.jpg")):
+                      ("__AZEMP__", "assets/azemp.png"), ("__AZEMPG__", "assets/azemp_grad.png"), ("__BG__", "assets/bg.jpg")):
         with open(res(name), "rb") as f:
             html = html.replace(tag, base64.b64encode(f.read()).decode())
     path = os.path.join(tempfile.gettempdir(), "azemp_go_ui.html")
@@ -784,6 +784,6 @@ def page():
 
 if __name__ == "__main__":
     api = Api()
-    api._w = webview.create_window("AzeMP GO", url=page(), js_api=api, fullscreen=True,
+    api._w = webview.create_window("AzeMP", url=page(), js_api=api, fullscreen=True,
                                    min_size=(900, 600), background_color="#08050d")
     webview.start(lambda: [threading.Thread(target=t, daemon=True).start() for t in (api._load, api._watch)])
