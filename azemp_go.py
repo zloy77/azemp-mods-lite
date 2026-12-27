@@ -773,7 +773,7 @@ def page():
     with open(res("ui.html"), encoding="utf-8") as f:
         html = f.read()
     for tag, name in (("__LOGO__", "logo.png"), ("__MEDIUM__", "Inter-Medium.otf"), ("__BOLD__", "Inter-Bold.otf"),
-                      ("__AZEMP__", "assets/azemp.png"), ("__AZEMPG__", "assets/azemp_grad.png"), ("__BG__", "assets/bg.jpg")):
+                      ("__AZEMP__", "assets/azemp.png"), ("__AZEMPG__", "assets/azemp_grad.png"), ("__PLUS__", "assets/azemp_plus.png"), ("__BG__", "assets/bg.jpg")):
         with open(res(name), "rb") as f:
             html = html.replace(tag, base64.b64encode(f.read()).decode())
     path = os.path.join(tempfile.gettempdir(), "azemp_go_ui.html")
