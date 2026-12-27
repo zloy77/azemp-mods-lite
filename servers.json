@@ -2,7 +2,7 @@
   "servers": [
     {
       "name": "AzeMP Shuto AZE Style 1",
-      "ip": "",
+      "ip": "45.87.173.17",
       "http_port": 8707,
       "track": "shuto_revival_project_beta",
       "cars": [
