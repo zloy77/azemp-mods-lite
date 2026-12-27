@@ -258,6 +258,7 @@ class Api:
             self._cfg = {}
         self._ac = self._cfg.get("ac_dir") if is_ac(self._cfg.get("ac_dir")) else find_ac()
         self._servers, self.links, self._live = [], {}, {}
+        self._slots = {}
         self._w = None
         self._allow = []
         self.busy = self._launching = False
@@ -416,11 +417,16 @@ class Api:
                     if i not in self._live:
                         self._server_links(base)
                     self._live[i] = info
+                    try:  # hansı maşın boş, hansı dolu
+                        self._slots[i] = get_json(f"{base}/JSON|{steam_user()[0]}", 5).get("Cars", [])
+                    except Exception:
+                        self._slots.pop(i, None)
                 except Exception:
                     self._live.pop(i, None)
+                    self._slots.pop(i, None)
             else:
                 self._ready = True
-            time.sleep(15)
+            time.sleep(5)
 
     def link(self, folder):
         return self.links.get(folder.lower().replace("&", "_"))
@@ -456,7 +462,15 @@ class Api:
                 have = self._has(kind, n)
                 mods[n] = {"id": n, "kind": kind, "have": have, "link": bool(self.link(n))}
                 miss += not have
-            servers.append({"name": s["name"], "track": s["track"], "online": bool(info), "miss": miss,
+            slots = {}
+            for c in self._slots.get(i, []):
+                x = slots.setdefault(c.get("Model"), {"n": 0, "free": 0, "drivers": []})
+                x["n"] += 1
+                if c.get("IsConnected"):
+                    x["drivers"].append(c.get("DriverName") or "?")
+                elif c.get("IsEntryList", True):
+                    x["free"] += 1
+            servers.append({"slots": slots, "name": s["name"], "track": s["track"], "online": bool(info), "miss": miss,
                             "players": info.get("clients", 0) if info else 0,
                             "max": info.get("maxclients", 0) if info else 0,
                             "cars": list(dict.fromkeys(c for c in self._cars(i) if not c.startswith("traffic")))})
@@ -574,7 +588,7 @@ class Api:
             base = f"http://{s['ip']}:{s['http_port']}"
             info = get_json(base + "/INFO", 8)
             slots = get_json(f"{base}/JSON|{sid}", 8).get("Cars", [])
-            free = [c for c in slots if c.get("Model") == car and not c.get("IsConnected")]
+            free = [c for c in slots if c.get("Model") == car and not c.get("IsConnected") and c.get("IsEntryList", True)]
             if not free:
                 self.text = "Bu maşında boş yer yoxdur"
                 return
