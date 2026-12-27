@@ -1,0 +1,66 @@
+<!doctype html><meta charset="utf-8"><style>
+@font-face{font-family:I;font-weight:500;src:url(data:font/otf;base64,__MEDIUM__)}
+@font-face{font-family:I;font-weight:700;src:url(data:font/otf;base64,__BOLD__)}
+*{margin:0;padding:0;box-sizing:border-box;user-select:none}
+body{background:#08050d;color:#f5f0fa;font:500 15px "SF Pro Display",I,sans-serif;height:100vh;overflow:hidden}
+button{font:700 15px "SF Pro Display",I,sans-serif;color:#fff;background:none;border:0;cursor:pointer}
+button:disabled{opacity:.35;cursor:default}button:focus-visible{outline:2px solid #fff}
+.hide{display:none!important}.full{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:34px;background:#08050d;z-index:5}
+.lines i{position:absolute;height:2px;width:28vw;left:-30vw;background:linear-gradient(90deg,transparent,#ee00ee);transform:skewX(-45deg);animation:go 2.4s linear infinite}
+@keyframes go{to{transform:translateX(140vw) skewX(-45deg)}}
+@keyframes in{from{opacity:0;transform:translateX(-90px) skewX(-18deg)}}
+@keyframes pulse{50%{filter:drop-shadow(0 0 34px #ee00eecc)}}
+.big{width:min(520px,60vw);position:relative;animation:in .8s ease-out,pulse 2.6s 1s infinite}
+.main{background:linear-gradient(100deg,#ee00e6,#7d00e2);padding:16px 54px;transform:skewX(-18deg);border-radius:8px;font-size:18px;position:relative}
+.main span{display:block;transform:skewX(18deg)}
+header{display:flex;align-items:center;gap:36px;padding:22px 40px}header img{height:30px}
+nav button{opacity:.45;padding:8px 14px;border-bottom:2px solid transparent}nav .on{opacity:1;border-color:#ee00e6}
+header b{margin-left:auto;margin-right:90px}
+main{padding:10px 40px 90px;height:calc(100vh - 82px);overflow:auto}
+.row{display:flex;align-items:center;gap:18px;padding:18px 22px;background:#130d1c;border-radius:12px;margin-bottom:10px}
+.row h2{font-size:21px}.row .r{margin-left:auto}.dim{color:#998bac}.dot{color:#43e08a}
+.cars{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px;margin:18px 0 26px}
+.cars button{background:#130d1c;border-radius:10px;padding:26px 12px;text-transform:capitalize;border:2px solid transparent}
+.cars .on{border-color:#ee00e6;background:#22102c}
+#bar{position:fixed;left:0;bottom:0;height:3px;background:#ee00e6;transition:width .3s}
+#msg{position:fixed;left:40px;bottom:22px;color:#c9bbd9;z-index:7}
+.corner{position:fixed;z-index:8;opacity:.5}.corner:hover{opacity:1}
+</style>
+<button class="corner" style="right:18px;top:16px" onclick="api().close()" aria-label="Bağla">✕</button>
+<button class="corner" style="right:22px;bottom:18px" onclick="api().choose()" title="Oyun qovluğu">AC</button>
+<section id="intro" class="full"><div class="lines"><i style="top:18%"></i><i style="top:34%;animation-delay:.9s"></i><i style="top:70%;animation-delay:.4s"></i><i style="top:86%;animation-delay:1.6s"></i></div>
+<img class="big" src="data:image/png;base64,__LOGO__" alt="GO"><button class="main" id="enter" disabled><span>Daxil ol</span></button></section>
+<section id="lock" class="full hide"><h2>Giriş icazən yoxdur</h2><p class="dim" id="sid"></p><button class="main" onclick="navigator.clipboard.writeText(S.sid)"><span>ID-ni kopyala</span></button></section>
+<header><img src="data:image/png;base64,__LOGO__" alt="GO"><nav></nav><b id="user"></b></header>
+<main></main>
+<section id="load" class="full hide" style="z-index:6"><img class="big" src="data:image/png;base64,__LOGO__" alt=""><p class="dim">Oyuna keçilir</p></section>
+<div id="msg"></div><div id="bar"></div>
+<script>
+let S,tab='Serverlər',sel=null,car=null,last='',entered=false;
+const $=q=>document.querySelector(q),api=()=>pywebview.api;
+const nice=n=>n.replace(/^azemp_/,'').replace(/_/g,' ');
+const esc=t=>String(t).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+function btn(label,act,off){return `<button class="main r" onclick="${act}" ${off?'disabled':''}><span>${label}</span></button>`}
+function view(){
+ $('nav').innerHTML=['Serverlər','Modlar','Xəbərlər'].map(t=>`<button class="${t==tab?'on':''}" onclick="tab='${t}';sel=null;view()">${t}</button>`).join('');
+ let h='';
+ if(tab=='Serverlər'&&sel===null) h=S.servers.map((s,i)=>`<div class="row"><div><h2>${esc(s.name)}</h2><p class="dim">${s.online?`<span class="dot">●</span> ${s.players} / ${s.max}`:'Bağlıdır'}</p></div>${btn('Seç',`sel=${i};car=null;view()`)}</div>`).join('');
+ else if(tab=='Serverlər'){const s=S.servers[sel],ids=S.mods.filter(m=>!m.have).map(m=>m.id);
+  h=`<div class="row"><button onclick="sel=null;view()" aria-label="Geri">‹</button><h2>${esc(s.name)}</h2>${s.miss?btn('Yüklə',`api().get(${esc(JSON.stringify(ids))})`,S.busy):btn('GO',`api().join(${sel},car)`,!car||!s.online)}</div><div class="cars">${s.cars.map(c=>`<button class="${c==car?'on':''}" onclick="car='${c}';view()">${esc(nice(c))}</button>`).join('')}</div>`}
+ else if(tab=='Modlar'){const miss=S.mods.filter(m=>!m.have);
+  h=(miss.length?`<div class="row"><h2>${miss.length} yeni</h2>${btn('Hamısını yüklə',`api().get(S.mods.map(m=>m.id))`,S.busy)}</div>`:'')+S.mods.map((m,i)=>`<div class="row"><div><b>${esc(nice(m.id))}</b><p class="dim">${m.kind=='cars'?'Maşın':'Trek'}</p></div>${m.have?'<span class="r dot">Hazırdır</span>':btn('Yüklə',`api().get([S.mods[${i}].id])`,S.busy)}</div>`).join('')}
+ else h=`<div class="row"><h2>Instagram</h2>${btn('Aç','api().instagram()')}</div>`;
+ $('main').innerHTML=h}
+async function tick(){
+ S=await api().state();
+ $('#user').textContent=S.user; $('#enter').disabled=!S.servers.length;
+ $('#lock').classList.toggle('hide',!(entered&&!S.allowed)); $('#sid').textContent=S.sid||'Steam-i aç';
+ $('#load').classList.toggle('hide',!S.launching);
+ $('#bar').style.width=S.busy?S.pct+'%':0;
+ $('#msg').textContent=!S.ac?'Oyun tapılmadı: AC düyməsinə bas':S.busy?`${S.text}  ${S.pct}%`:S.text;
+ const k=JSON.stringify([S.servers,S.mods,S.busy]); if(k!=last){last=k;view()}
+}
+$('#enter').onclick=()=>{entered=true;$('#intro').classList.add('hide')};
+addEventListener('keydown',e=>{if(e.key=='F11'){e.preventDefault();api().fullscreen()}});
+addEventListener('pywebviewready',async function loop(){try{await tick()}catch(e){console.error(e)}setTimeout(loop,600)});
+</script>

@@ -1,13 +1,12 @@
 """AzeMP GO - AzeMP serverləri üçün launcher."""
-import json, os, shutil, ssl, subprocess, sys, tempfile, threading, urllib.request, webbrowser, zipfile
+import http.client, json, os, shutil, ssl, subprocess, sys, tempfile, threading, time
+import base64, configparser, ctypes, hashlib, urllib.error, urllib.request, webbrowser, zipfile
 
-import customtkinter as ctk
-from PIL import Image
+import webview
 
 RAW = "https://raw.githubusercontent.com/zloy77/azemp-mods-lite/main/"
 CONFIG = os.path.join(os.path.expanduser("~"), ".azemp_go.json")
-BG, CARD, MAGENTA, PURPLE = "#07050b", "#110d18", "#d91fd0", "#6d28d9"
-MUTED, GREEN, ORANGE = "#9d90b5", "#4ade80", "#fbbf24"
+LOG = os.path.join(os.path.expanduser("~"), "azemp_go.log")
 
 
 def res(name):
@@ -24,8 +23,8 @@ def ssl_ctx():
     return ctx
 
 
-def open_url(url, timeout=20):
-    req = urllib.request.Request(url, headers={"User-Agent": "AzeMP-GO/1.0"})
+def open_url(url, timeout=20, extra=None):
+    req = urllib.request.Request(url, headers={"User-Agent": "AzeMP-GO/1.0", **(extra or {})})
     ctx = ssl_ctx() if url.startswith("https") else None
     return urllib.request.urlopen(req, timeout=timeout, context=ctx)
 
@@ -65,15 +64,6 @@ def find_ac():
     return ""
 
 
-def has_content_manager():
-    try:
-        import winreg
-        winreg.CloseKey(winreg.OpenKey(winreg.HKEY_CLASSES_ROOT, "acmanager"))
-        return True
-    except Exception:
-        return False
-
-
 def game_running():
     if os.name != "nt":
         return False
@@ -86,207 +76,287 @@ def game_running():
         return False
 
 
-class App(ctk.CTk):
+def steam_user():
+    """(SteamID64, ad)"""
+    try:
+        import winreg
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Valve\Steam\ActiveProcess") as k:
+            acc = winreg.QueryValueEx(k, "ActiveUser")[0]
+        if not acc:
+            return "", ""
+        sid, name = str(76561197960265728 + acc), "Player"
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Valve\Steam") as k:
+            steam = winreg.QueryValueEx(k, "SteamPath")[0]
+        with open(os.path.join(steam, "config", "loginusers.vdf"), encoding="utf-8", errors="ignore") as f:
+            block = f.read().split(f'"{sid}"')[1].split("}")[0]
+        return sid, block.split('"PersonaName"')[1].split('"')[1]
+    except Exception:
+        return locals().get("sid", ""), "Player"
+
+
+def documents():
+    buf = ctypes.create_unicode_buffer(260)
+    ctypes.windll.shell32.SHGetFolderPathW(None, 5, None, 0, buf)
+    return buf.value
+
+
+def write_race_ini(sections):
+    path = os.path.join(documents(), "Assetto Corsa", "cfg", "race.ini")
+    ini = configparser.ConfigParser(interpolation=None, strict=False)
+    ini.optionxform = str
+    if os.path.isfile(path):
+        shutil.copy(path, path + ".azemp_backup")
+        try:
+            ini.read(path, encoding="utf-8-sig")
+        except (configparser.Error, UnicodeError):
+            ini.clear()
+    for name, values in sections.items():
+        ini[name] = {k: str(v) for k, v in values.items()}
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        ini.write(f, space_around_delimiters=False)
+
+
+class Api:
     def __init__(self):
-        super().__init__()
-        ctk.set_appearance_mode("dark")
-        self.title("AzeMP GO")
-        self.geometry("760x560")
-        self.minsize(700, 520)
-        self.configure(fg_color=BG)
         try:
             with open(CONFIG, encoding="utf-8") as f:
-                self.cfg = json.load(f)
+                self._cfg = json.load(f)
         except Exception:
-            self.cfg = {}
-        self.ac = self.cfg.get("ac_dir") if is_ac(self.cfg.get("ac_dir")) else find_ac()
-        self.server, self.links = None, {}
-        self.busy = self.playing = False
-        self.build()
-        threading.Thread(target=self.load, daemon=True).start()
+            self._cfg = {}
+        self._ac = self._cfg.get("ac_dir") if is_ac(self._cfg.get("ac_dir")) else find_ac()
+        self._servers, self.links, self._live = [], {}, {}
+        self._w = None
+        self._allow = []
+        self.busy = self._launching = False
+        self.pct, self.text = 0, ""
 
-    # ---------- interfeys ----------
-    def build(self):
-        try:
-            img = Image.open(res("logo.png"))
-            logo = ctk.CTkImage(img, size=(360, int(360 * img.height / img.width)))
-            ctk.CTkLabel(self, image=logo, text="").pack(pady=(14, 4))
-        except Exception:
-            ctk.CTkLabel(self, text="AzeMP GO", font=("Segoe UI", 34, "bold")).pack(pady=24)
-        card = ctk.CTkFrame(self, fg_color=CARD, corner_radius=18, border_width=1, border_color=PURPLE)
-        card.pack(fill="x", padx=28, pady=10)
-        self.name = ctk.CTkLabel(card, text="Yüklənir...", font=("Segoe UI", 22, "bold"))
-        self.name.pack(anchor="w", padx=22, pady=(18, 2))
-        self.live = ctk.CTkLabel(card, text="", text_color=MUTED, font=("Segoe UI", 14))
-        self.live.pack(anchor="w", padx=22)
-        self.mods = ctk.CTkLabel(card, text="", text_color=MUTED, font=("Segoe UI", 13),
-                                 justify="left", wraplength=650)
-        self.mods.pack(anchor="w", padx=22, pady=(10, 18))
-        self.go = ctk.CTkButton(self, text="GO", height=64, width=320, corner_radius=32,
-                                font=("Segoe UI", 28, "bold"), fg_color=MAGENTA, hover_color=PURPLE,
-                                state="disabled", command=self.on_go)
-        self.go.pack(pady=14)
-        self.bar = ctk.CTkProgressBar(self, progress_color=MAGENTA)
-        self.bar.set(0)
-        self.bar.pack(fill="x", padx=60)
-        self.status = ctk.CTkLabel(self, text="", text_color=MUTED, wraplength=680)
-        self.status.pack(pady=6)
-        ctk.CTkButton(self, text="Assetto Corsa qovluğunu seç", fg_color="transparent",
-                      text_color=MUTED, hover_color=CARD, command=self.choose).pack(side="bottom", pady=8)
-
-    def ui(self, fn, *a, **k):
-        self.after(0, lambda: fn(*a, **k))
-
-    def say(self, text, color=MUTED):
-        self.status.configure(text=text, text_color=color)
-
-    def choose(self):
-        if self.busy:
-            return
-        path = ctk.filedialog.askdirectory()
-        if not is_ac(path):
-            if path:
-                self.say("Bu qovluqda acs.exe tapılmadı.", ORANGE)
-            return
-        self.ac = self.cfg["ac_dir"] = path
-        try:
-            with open(CONFIG, "w", encoding="utf-8") as f:
-                json.dump(self.cfg, f)
-        except OSError:
-            pass
-        self.refresh()
-
-    # ---------- məlumat ----------
-    def load(self):
+    def _load(self):
         try:
             try:
-                data = get_json(RAW + "servers.json")
+                self._servers = get_json(RAW + "servers.json")["servers"]
             except Exception:
                 with open(res("servers.json"), encoding="utf-8") as f:
-                    data = json.load(f)
-            self.server = data["servers"][0]
-        except Exception as e:
-            self.ui(self.say, f"Server siyahısı oxunmadı: {e}", ORANGE)
-            return
-        try:
+                    self._servers = json.load(f)["servers"]
             for m in get_json(RAW + "mods.json")["mods"]:
-                stem = m["url"].split("/")[-1].rsplit(".", 1)[0]
-                self.links[stem.lower()] = m["url"]
+                self.links[m["url"].split("/")[-1].rsplit(".", 1)[0].lower()] = m["url"]
         except Exception:
-            self.ui(self.say, "Mod siyahısı yüklənmədi. İnterneti yoxla.", ORANGE)
-        self.ui(self.name.configure, text=self.server["name"])
-        self.ui(self.refresh)
-        self.ui(self.poll)
+            self.text = "İnternet bağlantısını yoxla"
+        try:
+            self._allow = get_json(RAW + "whitelist.json", 8)["users"]
+        except Exception:
+            self._allow = []  # əsl qoruma serverdədir
+        while True:
+            for i, s in enumerate(self._servers):
+                if game_running():
+                    break
+                try:
+                    self._live[i] = get_json(f"http://{s['ip']}:{s['http_port']}/INFO", 5)
+                except Exception:
+                    self._live.pop(i, None)
+            time.sleep(15)
 
     def link(self, folder):
         return self.links.get(folder.lower().replace("&", "_"))
 
-    def missing(self):
-        items = [("tracks", self.server["track"])] + [("cars", c) for c in self.server["cars"]]
-        if not self.ac:
-            return items
-        return [(k, n) for k, n in items if not os.path.isdir(os.path.join(self.ac, "content", k, n))]
+    def _items(self, s):
+        return [("tracks", s["track"])] + [("cars", c) for c in s["cars"]]
 
-    def refresh(self):
-        if not self.server or self.busy:
-            return
-        miss = self.missing()
-        ready = [x for x in miss if self.link(x[1])]
-        nolink = [n for _, n in miss if not self.link(n)]
-        if not self.ac:
-            self.mods.configure(text="Assetto Corsa tapılmadı. Aşağıdan qovluğu seç.", text_color=ORANGE)
-            self.go.configure(state="disabled", text="GO")
-            return
-        if ready:
-            self.mods.configure(text=f"{len(ready)} mod çatışmır.", text_color=ORANGE)
-            self.go.configure(state="normal", text="YÜKLƏ")
-        else:
-            text = "Bütün modlar hazırdır." if not nolink else \
-                "Yükləmə linki olmayan modlar: " + ", ".join(nolink)
-            self.mods.configure(text=text, text_color=ORANGE if nolink else GREEN)
-            self.go.configure(state="normal" if self.server.get("ip") else "disabled", text="GO")
-        if not os.path.isfile(os.path.join(self.ac, "dwrite.dll")):
-            self.say("Custom Shaders Patch tapılmadı. Content Manager-dən quraşdır.", ORANGE)
+    def _has(self, kind, name):
+        return bool(self._ac) and os.path.isdir(os.path.join(self._ac, "content", kind, name))
 
-    # ---------- canlı status ----------
-    def poll(self):
-        threading.Thread(target=self.fetch_status, daemon=True).start()
-        self.after(15000, self.poll)
+    def state(self):
+        sid, user = steam_user()
+        allowed = not self._allow or hashlib.sha256(sid.encode()).hexdigest() in self._allow
+        servers, mods = [], {}
+        for i, s in enumerate(self._servers):
+            info = self._live.get(i)
+            miss = 0
+            for kind, n in self._items(s):
+                have = self._has(kind, n)
+                if self.link(n) or have:
+                    mods[n] = {"id": n, "kind": kind, "have": have}
+                    miss += not have
+            servers.append({"name": s["name"], "online": bool(info), "miss": miss,
+                            "players": info.get("clients", 0) if info else 0,
+                            "max": info.get("maxclients", 0) if info else 0,
+                            "cars": [c for c in s["cars"] if not c.startswith("traffic") and self._has("cars", c)]})
+        return {"sid": sid, "user": user, "allowed": allowed, "ac": bool(self._ac), "servers": servers,
+                "mods": list(mods.values()), "busy": self.busy, "launching": self._launching,
+                "pct": self.pct, "text": self.text}
 
-    def fetch_status(self):
-        playing = game_running()
-        if playing != self.playing:
-            self.playing = playing
-            if playing:
-                self.ui(self.iconify)
-        if playing:
+    def get(self, names):
+        if self.busy or not self._ac or game_running():
             return
-        ip, port = self.server.get("ip"), self.server["http_port"]
-        if not ip:
-            self.ui(self.live.configure, text="Server IP-si hələ yazılmayıb (servers.json).")
-            return
+        all_items = {n: k for s in self._servers for k, n in self._items(s)}
+        todo = [(all_items[n], n) for n in names if n in all_items and self.link(n) and not self._has(all_items[n], n)]
+        if todo:
+            self.busy, self.pct, self.text = True, 0, ""
+            threading.Thread(target=self.install, args=(todo, self._ac), daemon=True).start()
+
+    def join(self, index, car):
+        if not self._launching and self.state()["allowed"]:
+            self._launching, self.text = True, ""
+            threading.Thread(target=self._join, args=(self._servers[index], car), daemon=True).start()
+
+    def _join(self, s, car):
         try:
-            info = get_json(f"http://{ip}:{port}/INFO", 5)
-            text, color = f"● Online   {info.get('clients', 0)} / {info.get('maxclients', 0)}", GREEN
-        except Exception:
-            text, color = "● Server cavab vermir", ORANGE
-        self.ui(self.live.configure, text=text, text_color=color)
-
-    # ---------- yükləmə və qoşulma ----------
-    def on_go(self):
-        ready = [x for x in self.missing() if self.link(x[1])]
-        if ready:
-            if game_running():
-                self.say("Yükləməzdən əvvəl oyunu bağla.", ORANGE)
+            sid, user = steam_user()
+            if not sid:
+                self.text = "Steam-i aç və hesabına daxil ol"
                 return
-            self.busy = True
-            self.go.configure(state="disabled")
-            threading.Thread(target=self.install, args=(ready, self.ac), daemon=True).start()
-        elif not has_content_manager():
-            self.say("Content Manager tapılmadı. Onu bir dəfə açıb yenidən yoxla.", ORANGE)
-        else:
-            webbrowser.open(f"acmanager://race/online/join?ip={self.server['ip']}"
-                            f"&httpPort={self.server['http_port']}")
-            self.say("Content Manager açılır...")
+            base = f"http://{s['ip']}:{s['http_port']}"
+            info = get_json(base + "/INFO", 8)
+            slots = get_json(f"{base}/JSON|{sid}", 8).get("Cars", [])
+            free = [c for c in slots if c.get("Model") == car and not c.get("IsConnected")]
+            if not free:
+                self.text = "Bu maşında boş yer yoxdur"
+                return
+            skin = free[0].get("Skin", "")
+            driver = {"MODEL_CONFIG": "", "SKIN": skin, "DRIVER_NAME": user, "NATIONALITY": "AZE"}
+            write_race_ini({
+                "HEADER": {"VERSION": 2},
+                "RACE": {"MODEL": car, "MODEL_CONFIG": "", "SKIN": skin, "TRACK": s["track"],
+                         "CONFIG_TRACK": s.get("layout", "overload_layout"), "CARS": 1, "AI_LEVEL": 90,
+                         "FIXED_SETUP": 0, "PENALTIES": 0, "DRIFT_MODE": 0},
+                "REMOTE": {"ACTIVE": 1, "SERVER_IP": s["ip"], "SERVER_PORT": info["tport"],
+                           "SERVER_HTTP_PORT": s["http_port"], "NAME": user, "TEAM": "", "GUID": sid,
+                           "REQUESTED_CAR": car, "PASSWORD": ""},
+                "CAR_0": {"MODEL": "-", **driver},
+                "SESSION_0": {"NAME": "Practice", "TYPE": 1, "DURATION_MINUTES": 0, "SPAWN_SET": "PIT"},
+                "AUTOSPAWN": {"ACTIVE": 1},
+                "REPLAY": {"ACTIVE": 0},
+                "BENCHMARK": {"ACTIVE": 0},
+            })
+            appid = os.path.join(self._ac, "steam_appid.txt")
+            if not os.path.isfile(appid):
+                with open(appid, "w") as f:
+                    f.write("244210")
+            subprocess.Popen([os.path.join(self._ac, "acs.exe")], cwd=self._ac)
+            for _ in range(60):
+                time.sleep(1)
+                if game_running():
+                    time.sleep(4)
+                    self._w.minimize()
+                    return
+            self.text = "Oyun açılmadı"
+        except Exception as e:
+            self.text = "Qoşulmaq alınmadı"
+            with open(LOG, "a", encoding="utf-8") as f:
+                f.write(f"join: {e!r}\n")
+        finally:
+            self._launching = False
 
     def install(self, items, ac):
         failed = []
+        for d in ("cars", "tracks"):  # yarımçıq qalmış müvəqqəti qovluqlar
+            base = os.path.join(ac, "content", d)
+            for n in os.listdir(base) if os.path.isdir(base) else []:
+                if n.startswith("_azemp_"):
+                    shutil.rmtree(os.path.join(base, n), ignore_errors=True)
         for i, (kind, name) in enumerate(items, 1):
             try:
-                self.install_one(kind, name, ac, f"({i}/{len(items)}) {name}")
+                self.install_one(kind, name, ac, f"{i} / {len(items)}")
             except Exception as e:
                 failed.append(f"{name}: {e}")
+                try:
+                    with open(LOG, "a", encoding="utf-8") as f:
+                        f.write(f"{name}: {e!r}\n")
+                except OSError:
+                    pass
         self.busy = False
-        self.ui(self.refresh)
-        if failed:
-            self.ui(self.say, "Yüklənmədi: " + "; ".join(failed[:3]), ORANGE)
-        else:
-            self.ui(self.say, "Hazırdır!", GREEN)
+        self.text = "Bəzi modlar yüklənmədi. Yenidən cəhd et." if failed else ""
+
+
+    def download(self, url, part, label):
+        """Qırılsa, qaldığı yerdən davam edir."""
+        fails = 0
+        while True:
+            have = os.path.getsize(part) if os.path.exists(part) else 0
+            try:
+                extra = {"Range": f"bytes={have}-"} if have else {}
+                with open_url(url, 60, extra) as r:
+                    if have and r.status != 206:
+                        have = 0
+                    total = have + int(r.headers.get("Content-Length") or 0)
+                    done, last = have, -1
+                    with open(part, "ab" if have else "wb") as out:
+                        while chunk := r.read(256 * 1024):
+                            out.write(chunk)
+                            done += len(chunk)
+                            fails = 0
+                            pct = done * 100 // total if total else 0
+                            if pct != last:
+                                last = pct
+                                self.pct = pct
+                                self.text = label
+                    if done < total:
+                        raise IOError("bağlantı qırıldı")
+                    return
+            except urllib.error.HTTPError as e:
+                if e.code == 416:  # fayl artıq tam yüklənib
+                    return
+                fails += 1
+                error = e
+            except (OSError, http.client.HTTPException) as e:
+                if getattr(e, "errno", None) == 28:
+                    raise IOError("diskdə yer qalmayıb")
+                fails += 1
+                error = e
+            if fails >= 6:
+                raise error
+            self.text = "Bağlantı gözlənilir"
+            time.sleep(3)
 
     def install_one(self, kind, name, ac, label):
         base = os.path.join(ac, "content", kind)
-        with tempfile.TemporaryDirectory(dir=base, prefix="_azemp_") as tmp:
-            archive = os.path.join(tmp, "mod.zip")
-            with open_url(self.link(name), 30) as r, open(archive, "wb") as out:
-                total, done, last = int(r.headers.get("Content-Length") or 0), 0, -1
-                while chunk := r.read(256 * 1024):
-                    out.write(chunk)
-                    done += len(chunk)
-                    pct = done * 100 // total if total else 0
-                    if pct != last:
-                        last = pct
-                        self.ui(self.bar.set, pct / 100)
-                        self.ui(self.say, f"{label}  {pct}%")
-                if total and done < total:
-                    raise IOError("yükləmə yarımçıq qaldı")
-            out_dir = os.path.join(tmp, "x")
-            with zipfile.ZipFile(archive) as z:
-                z.extractall(out_dir)
-            source = os.path.join(out_dir, name)
-            if not os.path.isdir(source):
-                raise IOError("ZIP-in içində düzgün qovluq yoxdur")
-            shutil.move(source, os.path.join(base, name))
+        cache = os.path.join(ac, "_azemp_cache")
+        os.makedirs(cache, exist_ok=True)
+        part = os.path.join(cache, name + ".zip")
+        self.download(self.link(name), part, label)
+        self.text = "Quraşdırılır"
+        try:
+            with tempfile.TemporaryDirectory(dir=base, prefix="_azemp_") as tmp:
+                with zipfile.ZipFile(part) as z:
+                    z.extractall(tmp)
+                source = os.path.join(tmp, name)
+                if not os.path.isdir(source):
+                    raise IOError("ZIP-in içində düzgün qovluq yoxdur")
+                shutil.move(source, os.path.join(base, name))
+        except zipfile.BadZipFile:
+            os.remove(part)
+            raise IOError("fayl zədəli yüklənib, yenidən cəhd et")
+        os.remove(part)
+
+
+    def choose(self):
+        picked = self._w.create_file_dialog(webview.FOLDER_DIALOG)
+        if picked and is_ac(picked[0]):
+            self._ac = self._cfg["ac_dir"] = picked[0]
+            with open(CONFIG, "w", encoding="utf-8") as f:
+                json.dump(self._cfg, f)
+
+    def fullscreen(self):
+        self._w.toggle_fullscreen()
+
+    def instagram(self):
+        webbrowser.open("https://instagram.com/azempower")
+
+    def close(self):
+        self._w.destroy()
+
+
+def page():
+    with open(res("ui.html"), encoding="utf-8") as f:
+        html = f.read()
+    for tag, name in (("__LOGO__", "logo.png"), ("__MEDIUM__", "Inter-Medium.otf"), ("__BOLD__", "Inter-Bold.otf")):
+        with open(res(name), "rb") as f:
+            html = html.replace(tag, base64.b64encode(f.read()).decode())
+    return html
 
 
 if __name__ == "__main__":
-    App().mainloop()
+    api = Api()
+    api._w = webview.create_window("AzeMP GO", html=page(), js_api=api, fullscreen=True,
+                                   min_size=(900, 600), background_color="#08050d")
+    webview.start(lambda: threading.Thread(target=api._load, daemon=True).start())
