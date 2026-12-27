@@ -656,6 +656,9 @@ class Api:
     def instagram(self):
         webbrowser.open("https://instagram.com/azempower")
 
+    def discord(self):
+        webbrowser.open("https://discord.gg/Zaez7MhWB")
+
     def close(self):
         self._w.destroy()
 

@@ -68,6 +68,8 @@ main{overflow-x:hidden;padding:0 12px}
 #dlg button.glass,#dlg button.pill,#modal button{font-size:14px;padding:11px 18px;border-radius:10px}
 #dlg button.pill,#modal button.pill{background:linear-gradient(100deg,#ee00e6,#7d00e2)}
 #dlg .nats{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}#dlg .nats button{padding:10px 0}
+.about{max-width:820px;padding:26px 28px;line-height:1.65}.about p{margin-bottom:12px}.about p:last-child{margin:0}
+.soc{display:flex;flex-direction:column;gap:10px;max-width:420px;margin-top:14px}.soc button{display:flex;flex-direction:column;gap:3px;text-align:left;padding:13px 18px}.soc button:hover{border-color:#ee00e6}
 </style>
 <aside class="glass"><img src="data:image/png;base64,__LOGO__" alt="GO"><nav style="display:contents"></nav><button id="prof"></button><img class="az" src="data:image/png;base64,__AZEMP__" alt="AzeMP" style="width:110px;margin:14px 0 0 12px"></aside>
 <main></main><div id="modal" class="hide"></div>
@@ -105,7 +107,12 @@ function servers(){
 const mods=()=>`${banner()}${chips([['cars','Maşınlar'],['tracks','Xəritələr']],'kind')}<div class="grid">${S.mods.filter(m=>m.kind==at.kind&&shown(m)).map(m=>card(m)).join('')}</div>`;
 const settings=()=>chips([[0,'Qrafika'],[1,'CSP'],[2,'Sükan']],'sub')+[()=>presets('video',LV),()=>presets('csp',LV),
  ()=>`<div class="row">${btn('Sükanımı tap','data-find="1"','go')}<span class="dim">${esc(found)}</span></div>`+presets('wheel',[['logitech','Logitech G29 / G923'],['moza','MOZA'],['fanatec','Fanatec'],['thrustmaster','Thrustmaster T818']],W)][at.sub]()+`<div class="row" style="margin-top:22px">${btn('Oyun qovluğu','data-folder="1"','glass')}</div>`;
-const news=()=>`<div class="hero" style="background:url(data:image/jpeg;base64,__BG__) center/cover;height:52vh"><div><h1>AzeMP</h1></div><button class="go" data-insta="1">Instagram</button></div>`;
+const ABOUT={
+az:['Haqqımızda',['AzeMP (azempower) 2023-cü ildə FiveM platformasında təməli qoyulmuş, Azərbaycanın ilk və ən davamlı oyun server layihələrindən biridir.','2024–2025-ci illərdən etibarən AzeMP Assetto Corsa sahəsində fəaliyyət göstərir. Xarici brendlərin avtomobilləri, overtake yarışlarına uyğunlaşdırılmış idarəetmə və yüksək, stabil performans ilə oyunçularımıza xidmət edirik.','Serverlərimizdəki avtomobillərin böyük əksəriyyəti AzeMP tərəfindən Assetto Corsa üçün keyfiyyət və dəqiqliklə konvertasiya edilib.'],'Serverlərə aid mod və resursların icazəsiz istifadəsi yolverilməzdir.','AzeMP Azərbaycan rəsmi Discord serveri'],
+en:['About us',['AzeMP (azempower), founded on FiveM in 2023, is one of the first and longest-running game server projects in Azerbaijan.','Since 2024–2025 AzeMP has been active in Assetto Corsa, offering foreign-brand cars, handling tuned for overtake driving and stable high performance.','Most cars on our servers were carefully converted for Assetto Corsa by AzeMP.'],'Unauthorized use of our server mods and resources is not allowed.','Official AzeMP Azerbaijan Discord server'],
+ru:['О нас',['AzeMP (azempower), основанный в 2023 году на платформе FiveM, — один из первых и самых долгоживущих игровых серверных проектов Азербайджана.','С 2024–2025 годов AzeMP работает в Assetto Corsa: автомобили зарубежных брендов, управляемость для overtake и стабильная высокая производительность.','Большинство автомобилей на наших серверах качественно сконвертированы для Assetto Corsa командой AzeMP.'],'Несанкционированное использование модов и ресурсов серверов запрещено.','Официальный Discord-сервер AzeMP Azerbaijan']};
+const news=()=>{const[h,ps,rights,dc]=ABOUT[S.lang]||ABOUT.az;return `<div class="glass about"><h1>${h}</h1>${ps.map(p=>`<p>${p}</p>`).join('')}<p class="dim">© 2023–${new Date().getFullYear()} AzeMP. ${rights}</p></div>
+<div class="soc"><button class="glass" data-insta="1"><b>Instagram</b><span class="dim">@azempower</span></button><button class="glass" data-discord="1"><b>Discord</b><span class="dim">${dc}</span></button></div>`};
 const TABS=['Serverlər','Modlar','Ayarlar','Xəbərlər','Dəstək'];
 let mark=null,form={kind:'Təklif',text:'',contact:'',status:''};
 const support=()=>`<div style="max-width:560px"><div class="row">${['Təklif','Şikayət','İrad'].map(k=>btn(k,`data-kind="${k}"`,'glass '+(form.kind==k?'on':''))).join('')}</div>
@@ -138,7 +145,7 @@ function view(anim){
  document.querySelectorAll('#flags i').forEach(f=>f.classList.toggle('on',f.dataset.lang==S.lang));loadPics()}
 function findWheel(){$('#msg').textContent=T('Sükanda düyməni bas');let n=0;const t=setInterval(()=>{const g=[...navigator.getGamepads()].find(Boolean);if(!g&&++n<80)return;clearInterval(t);if(!g)return;const id=g.id.toLowerCase();
  found=Object.entries({logitech:'046d',moza:'346e',fanatec:'0eb7',thrustmaster:'044f'}).find(([k,v])=>id.includes(v)||id.includes(k))?.[0]||g.id;view()},100)}
-document.addEventListener('click',async e=>{const t=e.target.closest('[data-lang],[data-go],[data-back],[data-get],[data-pause],[data-resume],[data-preset],[data-join],[data-car],[data-open],[data-shut],[data-find],[data-again],[data-del],[data-folder],[data-insta],[data-kind],[data-send]');
+document.addEventListener('click',async e=>{const t=e.target.closest('[data-lang],[data-go],[data-back],[data-get],[data-pause],[data-resume],[data-preset],[data-join],[data-car],[data-open],[data-shut],[data-find],[data-again],[data-del],[data-folder],[data-insta],[data-discord],[data-kind],[data-send]');
  if(!t){$('#flags').classList.remove('open');return}const d=t.dataset;let anim=false;
  if(d.lang){if($('#flags').classList.toggle('open'))return;S.lang=d.lang;await api().lang(d.lang)}
  else if(d.go){const[k,v]=d.go.split(':'),val=k=='kind'?v:+v;if(at[k]===val&&!(k=='tab'&&at.srv!=null))return;hist.push({...at});at[k]=val;if(k=='tab')at.srv=null;if(k=='srv')car=null;anim=true}
@@ -150,7 +157,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-lang
  else if(d.join)api().join(at.srv,car);else if(d.car)car=d.car;
  else if(d.open){open=d.open;ask=null}else if(d.shut)open=ask=null;else if(d.again)api().get([d.again],true);else if(d.del){if(ask==d.del){await api().remove(d.del);ask=null}else ask=d.del}
  else if(d.preset){const[a,b]=d.preset.split(':');if(await api().preset(a,b))done[a]=b}
- else if(d.find)return findWheel();else if(d.folder)api().choose();else if(d.insta)api().instagram();
+ else if(d.find)return findWheel();else if(d.folder)api().choose();else if(d.insta)api().instagram();else if(d.discord)api().discord();
  view(anim)});
 async function tick(){S=await api().state();
  $('#upd').classList.remove('hide');$('#upd').classList.toggle('new',S.update);
