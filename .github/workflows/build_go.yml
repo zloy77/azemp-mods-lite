@@ -3,6 +3,8 @@ on:
   workflow_dispatch:
   push:
     paths: [assets/**, azemp_go.py, ui.html, logo.png, icon.ico, .github/workflows/build_go.yml]
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: windows-latest
@@ -12,8 +14,20 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install pywebview pyinstaller certifi
+      - run: Set-Content assets/version.txt "${{ github.run_number }}"
       - run: pyinstaller --onefile --windowed --noupx --name AzeMP_GO --icon icon.ico --collect-all webview --collect-all clr_loader --collect-all pythonnet --collect-all certifi --add-data "ui.html;." --add-data "logo.png;." --add-data "Inter-Medium.otf;." --add-data "Inter-Bold.otf;." --add-data "servers.json;." --add-data "assets;assets" azemp_go.py
       - uses: actions/upload-artifact@v4
         with:
           name: AzeMP_GO
           path: dist/AzeMP_GO.exe
+
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $hash = (Get-FileHash dist/AzeMP_GO.exe -Algorithm SHA256).Hash
+          Set-Content version.txt "${{ github.run_number }} $hash"
+          gh release view go *> $null
+          if ($LASTEXITCODE -ne 0) { gh release create go --title "AzeMP GO" --notes "AzeMP GO" --latest=false }
+          gh release upload go dist/AzeMP_GO.exe --clobber
+          gh release upload go version.txt --clobber
