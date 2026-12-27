@@ -214,6 +214,7 @@ class Api:
         self.pct, self.text = 0, ""
         self._stop, self._paused = False, []
         self._new = None  # (versiya, sha256)
+        self._ready, self._avatar = False, {}
 
     def _watch(self):
         mine = my_version()
@@ -224,19 +225,67 @@ class Api:
         except OSError:
             pass
         while True:
-            try:
-                with open_url(RELEASE + "version.txt", 10) as r:
-                    number, digest = r.read().decode("utf-8-sig").split()[:2]
-                if int(number) > mine:
-                    self._new = (int(number), digest.lower())
-            except Exception:
-                pass
+            self.check()
             time.sleep(120)
 
+    def check(self):
+        mine = my_version()
+        try:
+            with open_url(RELEASE + "version.txt", 10) as r:
+                number, digest = r.read().decode("utf-8-sig").split()[:2]
+            if mine and int(number) > mine:
+                self._new = (int(number), digest.lower())
+                return "new"
+            return "latest"
+        except Exception:
+            return "error"
+
+    def _save(self):
+        with open(CONFIG, "w", encoding="utf-8") as f:
+            json.dump(self._cfg, f)
+
+    def seen(self, ids):
+        self._cfg["seen"] = sorted(set(self._cfg.get("seen", [])) | set(ids))
+        self._save()
+
+    def profile(self, nick, nation):
+        self._cfg["nick"], self._cfg["nation"] = nick.strip()[:30], nation
+        self._save()
+
+    def avatar(self, sid):
+        if sid and sid not in self._avatar:
+            try:
+                import winreg
+                with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Valve\Steam") as k:
+                    root = winreg.QueryValueEx(k, "SteamPath")[0]
+                with open(os.path.join(root, "config", "avatarcache", sid + ".png"), "rb") as f:
+                    self._avatar[sid] = data_uri(f.read())
+            except Exception:
+                self._avatar[sid] = ""
+        return self._avatar.get(sid, "")
+
+    def send(self, kind, text, contact):
+        try:
+            url = get_json(RAW + "support.json", 8)["url"]
+            if not url:
+                return "off"
+            sid, user = steam_user()
+            body = {"kind": kind, "text": text[:2000], "contact": contact[:100], "steam": user, "sid": sid,
+                    "nick": self._cfg.get("nick", ""), "version": my_version()}
+            req = urllib.request.Request(url, json.dumps(body).encode(), {"Content-Type": "application/json"})
+            with urllib.request.urlopen(req, timeout=25, context=ssl_ctx()) as r:
+                return "ok" if json.loads(r.read())["ok"] else "error"
+        except Exception as e:
+            with open(LOG, "a", encoding="utf-8") as f:
+                f.write(f"send: {e!r}\n")
+            return "error"
+
     def update(self):
-        if self._new and not self.busy and not game_running():
+        ok = bool(self._new) and not self.busy and not game_running()
+        if ok:
             self.busy, self.pct, self.text, self._stop = True, 0, "", False
             threading.Thread(target=self._update, daemon=True).start()
+        return ok
 
     def _update(self):
         exe = sys.executable
@@ -294,6 +343,8 @@ class Api:
                     self._live[i] = info
                 except Exception:
                     self._live.pop(i, None)
+            else:
+                self._ready = True
             time.sleep(15)
 
     def link(self, folder):
@@ -334,7 +385,12 @@ class Api:
                             "players": info.get("clients", 0) if info else 0,
                             "max": info.get("maxclients", 0) if info else 0,
                             "cars": list(dict.fromkeys(c for c in self._cars(i) if not c.startswith("traffic")))})
-        return {"sid": sid, "user": user, "allowed": allowed, "ac": bool(self._ac), "servers": servers,
+        cars = [m["id"] for m in mods.values() if m["kind"] == "cars" and not m["id"].startswith("traffic")]
+        if self._ready and cars and "seen" not in self._cfg:
+            self.seen(cars)  # ilk açılışda bildiriş göstərilmir
+        new = [c for c in cars if c not in self._cfg["seen"]] if "seen" in self._cfg else []
+        return {"new": new, "nick": self._cfg.get("nick", ""), "nation": self._cfg.get("nation", "AZE"),
+                "avatar": self.avatar(sid), "sid": sid, "user": user, "allowed": allowed, "ac": bool(self._ac), "servers": servers,
                 "mods": list(mods.values()), "busy": self.busy, "launching": self._launching,
                 "pct": self.pct, "text": self.text, "paused": self._paused, "update": bool(self._new), "lang": self._cfg.get("lang", "az")}
 
@@ -414,8 +470,7 @@ class Api:
 
     def lang(self, code):
         self._cfg["lang"] = code
-        with open(CONFIG, "w", encoding="utf-8") as f:
-            json.dump(self._cfg, f)
+        self._save()
 
     def pause(self):
         self._stop = self.busy
@@ -449,7 +504,11 @@ class Api:
                 self.text = "Bu maşında boş yer yoxdur"
                 return
             skin = free[0].get("Skin", "")
-            driver = {"MODEL_CONFIG": "", "SKIN": skin, "DRIVER_NAME": user, "NATIONALITY": "AZE"}
+            user = self._cfg.get("nick") or user
+            code = self._cfg.get("nation", "AZE")
+            nation = {"AZE": "Azerbaijan", "TUR": "Turkey", "RUS": "Russia", "GEO": "Georgia",
+                      "UKR": "Ukraine", "DEU": "Germany"}.get(code, "Azerbaijan")
+            driver = {"MODEL_CONFIG": "", "SKIN": skin, "DRIVER_NAME": user, "NATIONALITY": nation, "NATION_CODE": code}
             write_race_ini({
                 "HEADER": {"VERSION": 2},
                 "RACE": {"MODEL": car, "MODEL_CONFIG": "", "SKIN": skin, "TRACK": s["track"],
