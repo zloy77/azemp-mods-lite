@@ -225,7 +225,11 @@ class Api:
                 if game_running():
                     break
                 try:
-                    self._live[i] = get_json(f"http://{s['ip']}:{s['http_port']}/INFO", 5)
+                    base = f"http://{s['ip']}:{s['http_port']}"
+                    info = get_json(base + "/INFO", 5)
+                    if i not in self._live:
+                        self._server_links(base)
+                    self._live[i] = info
                 except Exception:
                     self._live.pop(i, None)
             time.sleep(15)
@@ -233,8 +237,22 @@ class Api:
     def link(self, folder):
         return self.links.get(folder.lower().replace("&", "_"))
 
-    def _items(self, s):
-        return [("tracks", s["track"])] + [("cars", c) for c in s["cars"]]
+    def _cars(self, i):
+        # maşın siyahısı serverin özündən gəlir; servers.json yalnız ehtiyatdır
+        return self._live.get(i, {}).get("cars") or self._servers[i]["cars"]
+
+    def _items(self, i):
+        return [("tracks", self._servers[i]["track"])] + [("cars", c) for c in self._cars(i)]
+
+    def _server_links(self, base):
+        """Serverin özünün verdiyi yükləmə linkləri (mods.json üstündür)."""
+        try:
+            cars = get_json(base + "/api/details", 8).get("content", {}).get("cars", {})
+            for name, value in cars.items():
+                if value.get("url"):
+                    self.links.setdefault(name.lower().replace("&", "_"), value["url"])
+        except Exception:
+            pass
 
     def _has(self, kind, name):
         return bool(self._ac) and os.path.isdir(os.path.join(self._ac, "content", kind, name))
@@ -246,15 +264,14 @@ class Api:
         for i, s in enumerate(self._servers):
             info = self._live.get(i)
             miss = 0
-            for kind, n in self._items(s):
+            for kind, n in self._items(i):
                 have = self._has(kind, n)
-                if self.link(n) or have:
-                    mods[n] = {"id": n, "kind": kind, "have": have}
-                    miss += not have
+                mods[n] = {"id": n, "kind": kind, "have": have, "link": bool(self.link(n))}
+                miss += not have
             servers.append({"name": s["name"], "track": s["track"], "online": bool(info), "miss": miss,
                             "players": info.get("clients", 0) if info else 0,
                             "max": info.get("maxclients", 0) if info else 0,
-                            "cars": [c for c in s["cars"] if not c.startswith("traffic") and self._has("cars", c)]})
+                            "cars": list(dict.fromkeys(c for c in self._cars(i) if not c.startswith("traffic")))})
         return {"sid": sid, "user": user, "allowed": allowed, "ac": bool(self._ac), "servers": servers,
                 "mods": list(mods.values()), "busy": self.busy, "launching": self._launching,
                 "pct": self.pct, "text": self.text, "paused": self._paused, "lang": self._cfg.get("lang", "az")}
@@ -341,11 +358,11 @@ class Api:
     def pause(self):
         self._stop = self.busy
 
-    def get(self, names):
+    def get(self, names, force=False):
         if self.busy or not self._ac or game_running():
             return
-        all_items = {n: k for s in self._servers for k, n in self._items(s)}
-        todo = [(all_items[n], n) for n in names if n in all_items and self.link(n) and not self._has(all_items[n], n)]
+        all_items = {n: k for i in range(len(self._servers)) for k, n in self._items(i)}
+        todo = [(all_items[n], n) for n in names if n in all_items and self.link(n) and (force or not self._has(all_items[n], n))]
         if todo:
             self.busy, self.pct, self.text = True, 0, ""
             self._stop, self._paused = False, []
@@ -482,14 +499,28 @@ class Api:
                 with zipfile.ZipFile(part) as z:
                     z.extractall(tmp)
                 source = os.path.join(tmp, name)
+                if not os.path.isdir(source):  # xarici ZIP-lərdə qovluq daha dərində ola bilər
+                    source = next((os.path.join(r, name) for r, dirs, _ in os.walk(tmp) if name in dirs), source)
                 if not os.path.isdir(source):
                     raise IOError("ZIP-in içində düzgün qovluq yoxdur")
-                shutil.move(source, os.path.join(base, name))
+                target = os.path.join(base, name)
+                shutil.rmtree(target, ignore_errors=True)  # yenidən yükləmə
+                shutil.move(source, target)
         except zipfile.BadZipFile:
             os.remove(part)
             raise IOError("fayl zədəli yüklənib, yenidən cəhd et")
         os.remove(part)
 
+
+    def remove(self, name):
+        item = next((k for i in range(len(self._servers)) for k, n in self._items(i) if n == name), None)
+        # yalnız yenidən yüklənə bilən modlar silinir
+        if not item or self.busy or game_running() or not self.link(name) or not self._has(item, name):
+            return
+        try:
+            shutil.rmtree(os.path.join(self._ac, "content", item, os.path.basename(name)))
+        except OSError:
+            self.text = "Silinmədi"
 
     def choose(self):
         picked = self._w.create_file_dialog(webview.FOLDER_DIALOG)
