@@ -687,8 +687,12 @@ class Api:
         base = os.path.join(ac, "content", kind)
         cache = os.path.join(ac, "_azemp_cache")
         os.makedirs(cache, exist_ok=True)
-        part = os.path.join(cache, name + ".zip")
-        self.download(self.link(name), part, label)
+        url = self.link(name)
+        part = os.path.join(cache, f"{name}-{hashlib.sha1(url.encode()).hexdigest()[:8]}.zip")
+        for stale in glob.glob(os.path.join(glob.escape(cache), glob.escape(name) + "*.zip")):
+            if stale != part:
+                os.remove(stale)
+        self.download(url, part, label)
         self.text = "Quraşdırılır"
         try:
             with tempfile.TemporaryDirectory(dir=base, prefix="_azemp_") as tmp:
@@ -697,7 +701,9 @@ class Api:
                 if not os.path.isdir(source):  # xarici ZIP-lərdə qovluq daha dərində ola bilər
                     source = next((os.path.join(r, name) for r, dirs, _ in os.walk(tmp) if name in dirs), source)
                 if not os.path.isdir(source):
-                    raise IOError(f"ZIP-in içində düzgün qovluq yoxdur, olanlar: {os.listdir(tmp)}")
+                    found = os.listdir(tmp)
+                    os.remove(part)  # səhv arxiv keşdə qalmasın
+                    raise IOError(f"ZIP-in içində düzgün qovluq yoxdur, olanlar: {found}, link: {url}")
                 target = os.path.join(base, name)
                 shutil.rmtree(target, ignore_errors=True)  # yenidən yükləmə
                 shutil.move(source, target)

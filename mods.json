@@ -161,11 +161,6 @@
    "url": "https://github.com/zloy77/azemp-mods/releases/download/v2/melkat_bmw_x7_2020.zip"
   },
   {
-   "name": "F.F Truck",
-   "type": "car",
-   "url": "https://github.com/zloy77/azemp-mods/releases/download/v2/traffic_f_f_truck.zip"
-  },
-  {
    "name": "AC Georgia V6.25",
    "type": "track",
    "url": "https://github.com/azempadmin/azemp-mods/releases/download/v1/AC_GEORGIA_V6.25.zip"
@@ -186,46 +181,45 @@
    "url": "https://github.com/azempadmin/azemp-mods/releases/download/v1/shuto_revival_project_beta.zip"
   },
   {
-   "name": "traffic_toyota_prius",
-   "type": "car",
-   "id": "traffic_toyota_prius",
-   "url": "https://github.com/azempadmin/azemp-mods/releases/download/v1/azemp_ngc_traffic_toyota_prius.zip"
-  },
-  {
-   "name": "traffic_toyota_rav4",
-   "type": "car",
-   "id": "traffic_toyota_rav4",
-   "url": "https://github.com/azempadmin/azemp-mods/releases/download/v1/azemp_ngc_traffic_toyota_rav4.zip"
-  },
-  {
-   "name": "traffic_toyota_camry",
-   "type": "car",
-   "id": "traffic_toyota_camry",
-   "url": "https://github.com/azempadmin/azemp-mods/releases/download/v1/azemp_ngc_traffic_toyota_camry.zip"
-  },
-  {
-   "name": "traffic_nissan_leaf",
-   "type": "car",
-   "id": "traffic_nissan_leaf",
-   "url": "https://github.com/azempadmin/azemp-mods/releases/download/v1/azemp_ngc_traffic_nissan_leaf.zip"
-  },
-  {
-   "name": "traffic_isuzu_nprusa",
-   "type": "car",
-   "id": "traffic_isuzu_nprusa",
-   "url": "https://github.com/azempadmin/azemp-mods/releases/download/v1/azemp_ngc_traffic_isuzu_nprusa.zip"
-  },
-  {
-   "name": "traffic_audi_a4",
-   "type": "car",
    "id": "traffic_audi_a4",
-   "url": "https://github.com/azempadmin/azemp-mods/releases/download/v1/azemp_ngc_traffic_audi_a4.zip"
+   "url": "https://github.com/zloy77/azemp-mods-lite/releases/download/azemp-go/traffic_audi_a4.rar"
   },
   {
-   "name": "traffic_dodge_grand_caravan_taxi",
-   "type": "car",
    "id": "traffic_dodge_grand_caravan_taxi",
-   "url": "https://github.com/azempadmin/azemp-mods/releases/download/v1/azemp_ngc_traffic_dodge_taxi.zip"
+   "url": "https://github.com/zloy77/azemp-mods-lite/releases/download/azemp-go/traffic_dodge_grand_caravan_taxi.rar"
+  },
+  {
+   "id": "traffic_isuzu_haulerb",
+   "url": "https://github.com/zloy77/azemp-mods-lite/releases/download/azemp-go/traffic_isuzu_haulerb.rar"
+  },
+  {
+   "id": "traffic_isuzu_npr",
+   "url": "https://github.com/zloy77/azemp-mods-lite/releases/download/azemp-go/traffic_isuzu_npr.rar"
+  },
+  {
+   "id": "traffic_isuzu_nprusa",
+   "url": "https://github.com/zloy77/azemp-mods-lite/releases/download/azemp-go/traffic_isuzu_nprusa.rar"
+  },
+  {
+   "id": "traffic_nissan_leaf",
+   "url": "https://github.com/zloy77/azemp-mods-lite/releases/download/azemp-go/traffic_nissan_leaf.rar"
+  },
+  {
+   "id": "traffic_toyota_camry",
+   "url": "https://github.com/zloy77/azemp-mods-lite/releases/download/azemp-go/traffic_toyota_camry.rar"
+  },
+  {
+   "id": "traffic_toyota_prius",
+   "url": "https://github.com/zloy77/azemp-mods-lite/releases/download/azemp-go/traffic_toyota_prius.rar"
+  },
+  {
+   "id": "traffic_toyota_rav4",
+   "url": "https://github.com/zloy77/azemp-mods-lite/releases/download/azemp-go/traffic_toyota_rav4.rar"
+  },
+  {
+   "name": "F.F Truck",
+   "type": "car",
+   "url": "https://github.com/zloy77/azemp-mods/releases/download/v2/traffic_f_f_truck.zip"
   }
  ]
 }
