@@ -1,0 +1,19 @@
+name: Build AzeMP GO
+on:
+  workflow_dispatch:
+  push:
+    paths: [azemp_go.py, logo.png, .github/workflows/build_go.yml]
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install customtkinter pillow pyinstaller certifi
+      - run: pyinstaller --onefile --windowed --name AzeMP_GO --collect-all customtkinter --collect-all certifi --add-data "logo.png;." --add-data "servers.json;." azemp_go.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AzeMP_GO
+          path: dist/AzeMP_GO.exe

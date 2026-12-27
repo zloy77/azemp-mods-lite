@@ -1,0 +1,18 @@
+{
+  "servers": [
+    {
+      "name": "AzeMP Shuto AZE Style 1",
+      "ip": "",
+      "http_port": 8707,
+      "track": "shuto_revival_project_beta",
+      "cars": [
+        "azemp_f30_340", "azemp_bmw_g30", "azemp_accent_13", "azemp_elantra_sport",
+        "azemp_hyundai_elantra", "azemp_sonata2.0", "azemp_sonata_2017", "azemp_kia_optima_12",
+        "azemp_e320_zl77", "azemp_c200", "azemp_camry_2.5_hybrid", "azemp_camry_2025",
+        "azemp_corolla_23", "azemp_prius", "azemp_xezer_lx", "traffic_toyota_prius",
+        "traffic_toyota_rav4", "traffic_f&f_truck", "traffic_toyota_camry", "traffic_nissan_leaf",
+        "traffic_isuzu_nprusa", "traffic_dodge_grand_caravan_taxi", "traffic_audi_a4"
+      ]
+    }
+  ]
+}
