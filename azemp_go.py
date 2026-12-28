@@ -753,6 +753,20 @@ class Api:
     def fullscreen(self):
         self._w.toggle_fullscreen()
 
+    def theme(self, v=None):
+        p = os.path.expanduser("~/azemp_theme.txt")
+        try:
+            if v in ("light", "dark"):
+                with open(p, "w") as f:
+                    f.write(v)
+            with open(p) as f:
+                return f.read()
+        except OSError:
+            return "dark"
+
+    def tiktok(self):
+        webbrowser.open("https://www.tiktok.com/@azempower")
+
     def instagram(self):
         webbrowser.open("https://instagram.com/azempower")
 
