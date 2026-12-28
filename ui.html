@@ -105,6 +105,17 @@ html.light .hero .go,html.light .hero>.promo{color:#fff}
 html.light button{color:#1d0f30}html.light aside .on,html.light #theme .sel,html.light .go,html.light .hero button,html.light #intro button,html.light #dlg button,html.light #modal button{color:#fff}
 .hero .go img{position:static;width:74px;height:auto;object-fit:contain}html.light nav button[data-go="tab:6"]:not(.on){color:#c000b4}
 ::view-transition-old(root),::view-transition-new(root){animation-duration:.6s}
+
+/* refraction glass */
+.go,button.glass,.pill,#theme,.hero>.promo,.plus{background:#ffffff0a;border-color:#ffffff26;box-shadow:inset 1.5px 1.5px 0 -.5px #ffffffb3,inset -1.5px -1.5px 0 -.5px #ffffff66,inset 0 0 18px #ffffff1f,0 12px 32px #00000059;backdrop-filter:blur(3px) saturate(180%)}
+.go{box-shadow:inset 1.5px 1.5px 0 -.5px #fff,inset -1.5px -1.5px 0 -.5px #ffffff80,inset 0 0 22px #ffffff2e,0 0 28px #ee00e659}
+#plusbg{position:fixed;inset:0;z-index:-1;opacity:0;transition:opacity .8s;pointer-events:none;background:linear-gradient(90deg,#1a0208e0,#1a020866 50%,#1a020833),url(data:image/jpeg;base64,__PLUSBG__) center/cover}
+html.plusmode #plusbg{opacity:1}html.light.plusmode #plusbg{opacity:.45}
+aside img,aside button,#theme button{transition:filter .8s,background-color .3s}
+html.plusmode aside img:not(.az){filter:hue-rotate(42deg)}
+html.plusmode aside .on,html.plusmode #theme .sel{background:linear-gradient(100deg,#ff1744,#ff4d94);color:#fff}
+nav button[data-go="tab:6"]:not(.on),html.light nav button[data-go="tab:6"]:not(.on){color:#ff3d71}
+.plus{border-color:#ff5c8a55;max-width:680px}.plus img{filter:drop-shadow(0 0 22px #ff1f4d99)}
 </style>
 <aside class="glass"><img src="data:image/png;base64,__LOGO__" alt="GO"><nav style="display:contents"></nav><button id="prof"></button><img class="az" src="data:image/png;base64,__AZEMP__" alt="AzeMP" style="width:110px;margin:14px 0 0 12px"></aside>
 <main></main><div id="modal" class="hide"></div>
@@ -178,6 +189,7 @@ $('#dlg').addEventListener('click',async e=>{const t=e.target.closest('button');
  else if(d.nat){const v=$('#nick').value;nat=d.nat;profile();$('#nick').value=v}
  else if(d.save){await api().profile($('#nick').value,nat);show(null)}});
 function view(anim){
+ document.documentElement.classList.toggle('plusmode',at.tab==6);
  $('nav').innerHTML=[5,0,6,1,2,3,4].map(i=>btn(TABS[i],`data-go="tab:${i}"`,i==at.tab?'on':'')).join('');
  const m=$('main');m.innerHTML=(hist.length&&!(at.tab==0&&at.srv==null)?`<div class="row">${btn('Geri','data-back="1"','glass')}</div>`:'')+[servers,mods,settings,news,support,home,plus][at.tab]();
  if(anim){m.classList.remove('in');void m.offsetWidth;m.classList.add('in');m.scrollTop=0}
@@ -260,4 +272,24 @@ requestAnimationFrame(frame)})();
 const setTheme=v=>{document.documentElement.classList.toggle('light',v=='light');document.querySelectorAll('#theme button').forEach(b=>b.classList.toggle('sel',b.dataset.theme==v))};
 document.querySelectorAll('#theme button').forEach(b=>b.onclick=()=>{const v=b.dataset.theme,go=()=>setTheme(v);document.startViewTransition?document.startViewTransition(go):go();api().theme(v)});
 addEventListener('pywebviewready',()=>api().theme(null).then(v=>v=='light'&&setTheme(v)));
+</script>
+<div id="plusbg"></div><svg id="lgdefs" width="0" height="0" style="position:absolute"></svg>
+<script>
+// liquid glass: kənarlarda arxa fon sınır (yalnız Chromium/WebView2)
+(()=>{const defs=document.getElementById('lgdefs'),done={},SEL='.go,button.glass,.pill,#theme,.hero>.promo,.plus';
+function filter(w,h,r){const id=`lg${w}x${h}x${r}`;if(done[id])return id;
+ const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d'),m=x.createImageData(w,h),B=Math.min(30,h/2,w/2);
+ for(let j=0;j<h;j++)for(let i=0;i<w;i++){const px=i+.5-w/2,py=j+.5-h/2,qx=Math.abs(px)-(w/2-r),qy=Math.abs(py)-(h/2-r);
+  const d=-(Math.hypot(Math.max(qx,0),Math.max(qy,0))+Math.min(Math.max(qx,qy),0)-r);let nx=0,ny=0;
+  if(qx>0&&qy>0){const l=Math.hypot(qx,qy);nx=qx/l;ny=qy/l}else if(qx>qy)nx=1;else ny=1;
+  const k=Math.pow(1-Math.min(Math.max(d/B,0),1),2),o=(j*w+i)*4;
+  m.data[o]=128-Math.sign(px)*nx*k*127;m.data[o+1]=128-Math.sign(py)*ny*k*127;m.data[o+2]=128;m.data[o+3]=255}
+ x.putImageData(m,0,0);
+ defs.insertAdjacentHTML('beforeend',`<filter id="${id}" filterUnits="userSpaceOnUse" x="0" y="0" width="${w}" height="${h}" color-interpolation-filters="sRGB"><feImage href="${c.toDataURL()}" x="0" y="0" width="${w}" height="${h}" result="m"/><feDisplacementMap in="SourceGraphic" in2="m" scale="${Math.round(B*1.6)}" xChannelSelector="R" yChannelSelector="G"/></filter>`);
+ done[id]=1;return id}
+const ro=new ResizeObserver(es=>es.forEach(({target:e})=>{const w=e.offsetWidth,h=e.offsetHeight;if(!w||!h)return;
+ const r=Math.round(Math.min(parseFloat(getComputedStyle(e).borderRadius)||0,h/2,w/2));
+ e.style.backdropFilter=`url(#${filter(w,h,r)}) blur(2px) saturate(180%)`}));
+const scan=()=>document.querySelectorAll(SEL).forEach(e=>ro.observe(e));
+new MutationObserver(scan).observe(document.body,{childList:true,subtree:true});scan()})();
 </script>
